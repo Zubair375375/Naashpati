@@ -59,7 +59,7 @@ const ProductDetail = () => {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [expandedSections, setExpandedSections] = useState({
     faqs: false,
-    reviews: false,
+    reviews: true,
     quality: false,
   });
   const [showReviewForm, setShowReviewForm] = useState(false);
