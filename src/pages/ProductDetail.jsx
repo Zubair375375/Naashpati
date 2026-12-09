@@ -18,6 +18,7 @@ import { trackViewItem } from "../utils/ecommerceTracking";
 import { canManageWishlist } from "../utils/wishlistAuth";
 import {
   selectAuthUser,
+  selectAuthChecked,
   selectIsAuthenticated,
 } from "../store/slices/authSlice";
 import Loader from "../components/Loader";
@@ -34,9 +35,8 @@ import {
   FaChevronDown,
   FaChevronUp,
   FaUpload,
-  FaReply,
-  FaTrash,
 } from "react-icons/fa";
+import { MdVerified } from "react-icons/md";
 
 let lastTrackedProductViewId = "";
 
@@ -49,6 +49,7 @@ const ProductDetail = () => {
   const status = useSelector(selectProductsStatus);
   const error = useSelector(selectProductsError);
   const isAuthenticated = useSelector(selectIsAuthenticated);
+  const authChecked = useSelector(selectAuthChecked);
   const user = useSelector(selectAuthUser);
   const accessToken = useSelector((state) => state.auth.accessToken);
   const isAdmin = user?.role === "admin";
@@ -61,29 +62,14 @@ const ProductDetail = () => {
     reviews: false,
     quality: false,
   });
-  const [reviewsTab, setReviewsTab] = useState("reviews");
   const [showReviewForm, setShowReviewForm] = useState(false);
-  const [showQuestionForm, setShowQuestionForm] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewImageName, setReviewImageName] = useState("");
   const [reviewMediaFile, setReviewMediaFile] = useState(null);
-  const [submittingQuestion, setSubmittingQuestion] = useState(false);
   const [reviewForm, setReviewForm] = useState({
     rating: 0,
-    title: "",
     content: "",
-    displayName: "",
-    email: "",
   });
-  const [questionForm, setQuestionForm] = useState({
-    question: "",
-    displayName: "",
-    email: "",
-  });
-  const [adminAnswerDrafts, setAdminAnswerDrafts] = useState({});
-  const [submittingAdminAnswerId, setSubmittingAdminAnswerId] = useState("");
-  const [deletingAdminAnswerId, setDeletingAdminAnswerId] = useState("");
-  const [deletingQuestionId, setDeletingQuestionId] = useState("");
   const API_URL = import.meta.env.VITE_API_URL || "/api";
   const SERVER_URL = API_URL.replace(/\/api\/?$/, "");
 
@@ -152,17 +138,10 @@ const ProductDetail = () => {
     )
     .slice(0, 4);
   const reviewItems = Array.isArray(product?.reviews) ? product.reviews : [];
-  const questionItems = Array.isArray(product?.questions)
-    ? product.questions
-    : [];
   const sortedReviews = [...reviewItems].sort(
     (a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0),
   );
-  const sortedQuestions = [...questionItems].sort(
-    (a, b) => new Date(b?.createdAt || 0) - new Date(a?.createdAt || 0),
-  );
   const reviewCount = sortedReviews.length;
-  const questionCount = sortedQuestions.length;
   const averageReviewRating = reviewCount
     ? sortedReviews.reduce((sum, item) => sum + Number(item?.rating || 0), 0) /
       reviewCount
@@ -247,225 +226,47 @@ const ProductDetail = () => {
   const resetReviewForm = () => {
     setReviewForm({
       rating: 0,
-      title: "",
       content: "",
-      displayName: user?.name || "",
-      email: user?.email || "",
     });
     setReviewImageName("");
     setReviewMediaFile(null);
   };
 
-  const resetQuestionForm = () => {
-    setQuestionForm({
-      question: "",
-      displayName: user?.name || "",
-      email: user?.email || "",
-    });
-  };
-
   const openReviewForm = () => {
+    if (!authChecked) {
+      toast.error("Please wait while your session is checked.");
+      return;
+    }
+
+    if (accessToken && !isAuthenticated) {
+      toast.error("Your session could not be verified. Please sign in again.");
+      return;
+    }
+
     if (isAdmin) {
       toast.error("Admin accounts cannot submit reviews");
       return;
     }
 
-    if (!isAuthenticated) {
-      toast.error("Please login to write a review");
-      navigate("/login");
-      return;
-    }
-
     setExpandedSections((prev) => ({ ...prev, reviews: true }));
-    setReviewsTab("reviews");
     setShowReviewForm(true);
-    setShowQuestionForm(false);
-    setReviewForm((prev) => ({
-      ...prev,
-      displayName: prev.displayName || user?.name || "",
-      email: prev.email || user?.email || "",
-    }));
-  };
-
-  const openQuestionForm = () => {
-    if (isAdmin) {
-      toast.error("Admin accounts cannot submit questions");
-      return;
-    }
-
-    if (!isAuthenticated) {
-      toast.error("Please login to ask a question");
-      navigate("/login");
-      return;
-    }
-
-    setExpandedSections((prev) => ({ ...prev, reviews: true }));
-    setReviewsTab("questions");
-    setShowQuestionForm(true);
-    setShowReviewForm(false);
-    setQuestionForm((prev) => ({
-      ...prev,
-      displayName: prev.displayName || user?.name || "",
-      email: prev.email || user?.email || "",
-    }));
-  };
-
-  const handleQuestionFieldChange = (field, value) => {
-    setQuestionForm((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const getAuthToken = () => {
-    if (accessToken) {
-      return accessToken;
-    }
-
-    const rawToken = localStorage.getItem("accessToken");
-    if (!rawToken) return null;
-
-    try {
-      return JSON.parse(rawToken);
-    } catch {
-      return rawToken;
-    }
-  };
-
-  const getEntityId = (entity) => entity?._id || entity?.id || "";
-
-  const handleAdminAnswerDraftChange = (questionId, value) => {
-    setAdminAnswerDrafts((prev) => ({ ...prev, [questionId]: value }));
-  };
-
-  const handleAdminAnswerQuestion = async (questionId) => {
-    const answer = (adminAnswerDrafts[questionId] || "").trim();
-    if (!answer) {
-      toast.error("Please write an answer first.");
-      return;
-    }
-
-    const token = getAuthToken();
-    if (!token) {
-      toast.error("Admin session expired. Please login again.");
-      navigate("/login");
-      return;
-    }
-
-    try {
-      setSubmittingAdminAnswerId(questionId);
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || "/api"}/products/${id}/questions/${questionId}/answer`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ answer }),
-        },
-      );
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result?.error || "Failed to save answer.");
-      }
-
-      toast.success("Answer saved successfully.");
-      dispatch(fetchProduct(id));
-    } catch (submitError) {
-      toast.error(submitError.message || "Failed to save answer.");
-    } finally {
-      setSubmittingAdminAnswerId("");
-    }
-  };
-
-  const handleAdminDeleteAnswer = async (questionId) => {
-    const token = getAuthToken();
-    if (!token) {
-      toast.error("Admin session expired. Please login again.");
-      navigate("/login");
-      return;
-    }
-
-    try {
-      setDeletingAdminAnswerId(questionId);
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || "/api"}/products/${id}/questions/${questionId}/answer`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result?.error || "Failed to delete answer.");
-      }
-
-      setAdminAnswerDrafts((prev) => ({
-        ...prev,
-        [questionId]: "",
-      }));
-      toast.success("Reply deleted successfully.");
-      dispatch(fetchProduct(id));
-    } catch (submitError) {
-      toast.error(submitError.message || "Failed to delete answer.");
-    } finally {
-      setDeletingAdminAnswerId("");
-    }
-  };
-
-  const handleAdminDeleteQuestion = async (questionId) => {
-    if (!window.confirm("Delete this user question?")) {
-      return;
-    }
-
-    const token = getAuthToken();
-    if (!token) {
-      toast.error("Admin session expired. Please login again.");
-      navigate("/login");
-      return;
-    }
-
-    try {
-      setDeletingQuestionId(questionId);
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || "/api"}/products/${id}/questions/${questionId}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result?.error || "Failed to delete question.");
-      }
-
-      toast.success("Question deleted successfully.");
-      dispatch(fetchProduct(id));
-    } catch (submitError) {
-      toast.error(submitError.message || "Failed to delete question.");
-    } finally {
-      setDeletingQuestionId("");
-    }
   };
 
   const uploadReviewMedia = async (file, token) => {
     const formData = new FormData();
     const isVideo = file.type.startsWith("video/");
-    formData.append(isVideo ? "video" : "image", file);
+    formData.append(token ? (isVideo ? "video" : "image") : "file", file);
 
-    const endpoint = isVideo ? "/upload/video" : "/upload";
+    const endpoint = token
+      ? isVideo
+        ? "/upload/video"
+        : "/upload"
+      : "/upload/review";
     const response = await fetch(
       `${import.meta.env.VITE_API_URL || "/api"}${endpoint}`,
       {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: formData,
       },
     );
@@ -484,9 +285,8 @@ const ProductDetail = () => {
   const handleSubmitReview = async (e) => {
     e.preventDefault();
 
-    if (!isAuthenticated) {
-      toast.error("Please login to submit a review");
-      navigate("/login");
+    if (!authChecked || (accessToken && !isAuthenticated)) {
+      toast.error("Your session could not be verified. Please sign in again.");
       return;
     }
 
@@ -495,22 +295,20 @@ const ProductDetail = () => {
       return;
     }
 
-    if (!reviewForm.title.trim()) {
-      toast.error("Please add a review title.");
-      return;
-    }
-
     if (!reviewForm.content.trim()) {
       toast.error("Please add your review content.");
       return;
     }
 
-    const rawToken = localStorage.getItem("accessToken");
-    const token = rawToken ? JSON.parse(rawToken) : null;
+    if (!product?._id) {
+      toast.error("Product details are not available. Please reload the page.");
+      return;
+    }
 
-    if (!token) {
-      toast.error("Please login to submit a review");
-      navigate("/login");
+    const token = isAuthenticated ? accessToken : null;
+
+    if (isAuthenticated && !token) {
+      toast.error("Your session has expired. Please login again.");
       return;
     }
 
@@ -523,19 +321,16 @@ const ProductDetail = () => {
       }
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || "/api"}/products/${id}/reviews`,
+        `${import.meta.env.VITE_API_URL || "/api"}/products/${product._id}/reviews`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({
             rating: reviewForm.rating,
-            title: reviewForm.title.trim(),
             comment: reviewForm.content.trim(),
-            displayName: reviewForm.displayName.trim(),
-            email: reviewForm.email.trim(),
             media: uploadedMedia,
           }),
         },
@@ -544,75 +339,19 @@ const ProductDetail = () => {
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(result?.error || "Failed to submit review.");
+        throw new Error(
+          result?.details?.[0]?.msg || result?.error || "Failed to submit review.",
+        );
       }
 
       toast.success("Review submitted successfully.");
       resetReviewForm();
       setShowReviewForm(false);
-      dispatch(fetchProduct(id));
+      dispatch(fetchProduct({ id, skipCache: true }));
     } catch (submitError) {
       toast.error(submitError.message || "Failed to submit review.");
     } finally {
       setSubmittingReview(false);
-    }
-  };
-
-  const handleSubmitQuestion = async (e) => {
-    e.preventDefault();
-
-    if (!isAuthenticated) {
-      toast.error("Please login to submit a question");
-      navigate("/login");
-      return;
-    }
-
-    if (!questionForm.question.trim()) {
-      toast.error("Please add your question.");
-      return;
-    }
-
-    const rawToken = localStorage.getItem("accessToken");
-    const token = rawToken ? JSON.parse(rawToken) : null;
-
-    if (!token) {
-      toast.error("Please login to submit a question");
-      navigate("/login");
-      return;
-    }
-
-    setSubmittingQuestion(true);
-
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || "/api"}/products/${id}/questions`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            question: questionForm.question.trim(),
-            displayName: questionForm.displayName.trim(),
-            email: questionForm.email.trim(),
-          }),
-        },
-      );
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result?.error || "Failed to submit question.");
-      }
-
-      toast.success("Question submitted successfully.");
-      resetQuestionForm();
-      setShowQuestionForm(false);
-      dispatch(fetchProduct(id));
-    } catch (submitError) {
-      toast.error(submitError.message || "Failed to submit question.");
-    } finally {
-      setSubmittingQuestion(false);
     }
   };
 
@@ -727,37 +466,6 @@ const ProductDetail = () => {
       wishlistItems.some((item) => String(item?._id) === String(product._id)),
     );
   }, [product?._id]);
-
-  useEffect(() => {
-    setReviewForm((prev) => ({
-      ...prev,
-      displayName: user?.name || prev.displayName,
-      email: user?.email || prev.email,
-    }));
-    setQuestionForm((prev) => ({
-      ...prev,
-      displayName: user?.name || prev.displayName,
-      email: user?.email || prev.email,
-    }));
-  }, [user]);
-
-  useEffect(() => {
-    if (!isAdmin) return;
-
-    setReviewsTab("questions");
-    setAdminAnswerDrafts((prev) => {
-      const next = { ...prev };
-      sortedQuestions.forEach((question) => {
-        const questionId = getEntityId(question);
-        if (!questionId) return;
-
-        if (!(questionId in next) || next[questionId] === "") {
-          next[questionId] = question?.answer || "";
-        }
-      });
-      return next;
-    });
-  }, [isAdmin, sortedQuestions]);
 
   const handleAddToCart = () => {
     if (isAdmin) {
@@ -1126,20 +834,30 @@ const ProductDetail = () => {
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
                     Shipping
                   </h4>
-                  <p className="mt-2">
-                    Weight: {Number(product.shipping.weight || 0).toFixed(2)} kg
-                  </p>
-                  <p>
-                    Dimensions:{" "}
-                    {Number(product.shipping.length || 0).toFixed(2)} x{" "}
-                    {Number(product.shipping.width || 0).toFixed(2)} x{" "}
-                    {Number(product.shipping.height || 0).toFixed(2)}
-                  </p>
-                  <p>
-                    {product.shipping.freeShipping
-                      ? "Eligible for free shipping"
-                      : "Shipping charges may apply"}
-                  </p>
+                  <div className="mt-2">
+                    {Number(product.shipping.weight) > 0 && (
+                      <p>
+                        Weight: {Number(product.shipping.weight).toFixed(2)} kg
+                      </p>
+                    )}
+                    {[
+                      product.shipping.length,
+                      product.shipping.width,
+                      product.shipping.height,
+                    ].some((dimension) => Number(dimension) > 0) && (
+                      <p>
+                        Dimensions:{" "}
+                        {Number(product.shipping.length || 0).toFixed(2)} x{" "}
+                        {Number(product.shipping.width || 0).toFixed(2)} x{" "}
+                        {Number(product.shipping.height || 0).toFixed(2)}
+                      </p>
+                    )}
+                    <p>
+                      {product.shipping.freeShipping
+                        ? "Free Shipping"
+                        : "Shipping charges may apply"}
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -1235,28 +953,17 @@ const ProductDetail = () => {
                           </p>
 
                           {!isAdmin ? (
-                            <div className="mx-auto mt-6 grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="mx-auto mt-6 max-w-xl">
                               <button
                                 type="button"
                                 onClick={openReviewForm}
-                                className="bg-gray-900 px-6 py-3 text-sm font-semibold text-white hover:bg-black"
+                                disabled={!authChecked}
+                                className="w-full bg-gray-900 px-6 py-3 text-sm font-semibold text-white hover:bg-black disabled:opacity-50"
                               >
                                 Write a review
                               </button>
-                              <button
-                                type="button"
-                                onClick={openQuestionForm}
-                                className="border border-gray-400 bg-white px-6 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50"
-                              >
-                                Ask a question
-                              </button>
                             </div>
-                          ) : (
-                            <p className="mx-auto mt-6 max-w-2xl rounded border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800">
-                              Admin moderation mode: open the Questions tab
-                              below to answer customer questions.
-                            </p>
-                          )}
+                          ) : null}
                         </div>
 
                         {showReviewForm && (
@@ -1294,30 +1001,6 @@ const ProductDetail = () => {
 
                             <div className="mt-6">
                               <label
-                                htmlFor="reviewTitle"
-                                className="block text-center text-xs font-medium uppercase tracking-wide text-gray-600"
-                              >
-                                Review Title{" "}
-                                <span className="text-gray-400">(100)</span>
-                              </label>
-                              <input
-                                id="reviewTitle"
-                                type="text"
-                                maxLength={100}
-                                value={reviewForm.title}
-                                onChange={(e) =>
-                                  handleReviewFieldChange(
-                                    "title",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                placeholder="Give your review a title"
-                              />
-                            </div>
-
-                            <div className="mt-6">
-                              <label
                                 htmlFor="reviewContent"
                                 className="block text-center text-xs font-medium uppercase tracking-wide text-gray-600"
                               >
@@ -1345,7 +1028,11 @@ const ProductDetail = () => {
                               <label className="mt-3 flex h-28 w-28 cursor-pointer items-center justify-center border border-gray-300 text-gray-500 hover:bg-gray-50">
                                 <input
                                   type="file"
-                                  accept="image/*,video/*"
+                                  accept={
+                                    isAuthenticated
+                                      ? "image/*,video/*"
+                                      : "image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime"
+                                  }
                                   className="hidden"
                                   onChange={handleReviewImageChange}
                                 />
@@ -1356,58 +1043,19 @@ const ProductDetail = () => {
                                   Selected: {reviewImageName}
                                 </p>
                               ) : null}
-                            </div>
-
-                            <div className="mt-6">
-                              <label
-                                htmlFor="displayName"
-                                className="block text-xs font-medium uppercase tracking-wide text-gray-600"
-                              >
-                                Display Name{" "}
-                                <span className="normal-case text-gray-400">
-                                  (displayed publicly)
-                                </span>
-                              </label>
-                              <input
-                                id="displayName"
-                                type="text"
-                                value={reviewForm.displayName}
-                                onChange={(e) =>
-                                  handleReviewFieldChange(
-                                    "displayName",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                placeholder="Display name"
-                              />
-                            </div>
-
-                            <div className="mt-6">
-                              <label
-                                htmlFor="reviewEmail"
-                                className="block text-xs font-medium uppercase tracking-wide text-gray-600"
-                              >
-                                Email Address
-                              </label>
-                              <input
-                                id="reviewEmail"
-                                type="email"
-                                value={reviewForm.email}
-                                onChange={(e) =>
-                                  handleReviewFieldChange(
-                                    "email",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                placeholder="Your email address"
-                              />
+                              {!isAuthenticated && (
+                                <p className="mt-2 text-xs text-gray-500">
+                                  JPEG, PNG, GIF, WebP, MP4, WebM or MOV.
+                                  Images: up to 10 MB (GIFs: 30 MB); videos:
+                                  up to 30 MB.
+                                </p>
+                              )}
                             </div>
 
                             <p className="mt-6 text-center text-xs leading-5 text-gray-500">
-                              How we use your data: We&apos;ll only contact you
-                              about the review you left, and only if necessary.
+                              {isAuthenticated
+                                ? "Your account name will be displayed publicly with your review. We'll only contact you about the review if necessary. "
+                                : "Your review will be displayed anonymously. "}
                               By submitting your review, you agree to our terms,
                               privacy and content policies.
                             </p>
@@ -1436,338 +1084,98 @@ const ProductDetail = () => {
                           </form>
                         )}
 
-                        {showQuestionForm && (
-                          <form
-                            className="mt-8 border-t border-gray-200 pt-6"
-                            onSubmit={handleSubmitQuestion}
-                          >
-                            <h5 className="text-center text-3xl font-semibold text-gray-800">
-                              Ask a question
-                            </h5>
-
-                            <div className="mt-6">
-                              <label
-                                htmlFor="questionDisplayName"
-                                className="block text-xs font-medium uppercase tracking-wide text-gray-600"
-                              >
-                                Display Name
-                              </label>
-                              <input
-                                id="questionDisplayName"
-                                type="text"
-                                value={questionForm.displayName}
-                                onChange={(e) =>
-                                  handleQuestionFieldChange(
-                                    "displayName",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                placeholder="Display name"
-                              />
-                            </div>
-
-                            <div className="mt-6">
-                              <label
-                                htmlFor="questionEmail"
-                                className="block text-xs font-medium uppercase tracking-wide text-gray-600"
-                              >
-                                Email Address
-                              </label>
-                              <input
-                                id="questionEmail"
-                                type="email"
-                                value={questionForm.email}
-                                onChange={(e) =>
-                                  handleQuestionFieldChange(
-                                    "email",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                placeholder="Your email address"
-                              />
-                            </div>
-
-                            <div className="mt-6">
-                              <label
-                                htmlFor="questionContent"
-                                className="block text-center text-xs font-medium uppercase tracking-wide text-gray-600"
-                              >
-                                Your Question
-                              </label>
-                              <textarea
-                                id="questionContent"
-                                rows="5"
-                                value={questionForm.question}
-                                onChange={(e) =>
-                                  handleQuestionFieldChange(
-                                    "question",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                placeholder="Start writing here..."
-                              />
-                            </div>
-
-                            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  resetQuestionForm();
-                                  setShowQuestionForm(false);
-                                }}
-                                className="border border-gray-800 px-6 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50"
-                              >
-                                Cancel question
-                              </button>
-                              <button
-                                type="submit"
-                                disabled={submittingQuestion}
-                                className="bg-gray-900 px-6 py-3 text-sm font-semibold text-white hover:bg-black disabled:opacity-50"
-                              >
-                                {submittingQuestion
-                                  ? "Submitting..."
-                                  : "Submit Question"}
-                              </button>
-                            </div>
-                          </form>
-                        )}
-
                         <div className="mt-8 border-y border-gray-200 py-2">
-                          <button
-                            type="button"
-                            onClick={() => setReviewsTab("reviews")}
-                            className={`mr-3 px-4 py-2 text-sm ${
-                              reviewsTab === "reviews"
-                                ? "bg-gray-200 text-gray-900"
-                                : "text-gray-700 hover:bg-gray-100"
-                            }`}
-                          >
+                          <span className="px-4 py-2 text-sm text-gray-900">
                             Reviews ({reviewCount})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setReviewsTab("questions")}
-                            className={`px-4 py-2 text-sm underline ${
-                              reviewsTab === "questions"
-                                ? "bg-gray-200 text-gray-900 no-underline"
-                                : "text-gray-700 hover:bg-gray-100"
-                            }`}
-                          >
-                            Questions ({questionCount})
-                          </button>
+                          </span>
                         </div>
 
-                        {reviewsTab === "reviews" ? (
-                          <div className="mt-6">
-                            <p className="mb-4 text-sm text-gray-700">
-                              Most Recent
-                            </p>
-                            <div className="space-y-6">
-                              {sortedReviews.length > 0 ? (
-                                sortedReviews.map((review, index) => {
-                                  const rawComment = String(
-                                    review?.comment || "",
-                                  ).trim();
-                                  const parsedReview = parseReviewContent(
-                                    review?.title
-                                      ? `${review.title}\n${rawComment}`
-                                      : rawComment,
-                                  );
+                        <div className="mt-6">
+                          <p className="mb-4 text-sm text-gray-700">
+                            Most Recent
+                          </p>
+                          <div className="space-y-6">
+                            {sortedReviews.length > 0 ? (
+                              sortedReviews.map((review, index) => {
+                                const rawComment = String(
+                                  review?.comment || "",
+                                ).trim();
+                                const parsedReview = review?.title
+                                  ? parseReviewContent(
+                                      `${review.title}\n${rawComment}`,
+                                    )
+                                  : { title: "", body: rawComment };
 
-                                  return (
-                                    <div
-                                      key={review?._id || `review-${index}`}
-                                      className="border-t border-gray-200 pt-4"
-                                    >
-                                      <div className="mb-2 flex items-center justify-between">
-                                        <div className="flex">
-                                          {renderStars(review?.rating || 0)}
-                                        </div>
-                                        <span className="text-xs text-gray-500">
-                                          {formatReviewDate(review?.createdAt)}
-                                        </span>
+                                return (
+                                  <div
+                                    key={review?._id || `review-${index}`}
+                                    className="border-t border-gray-200 pt-4"
+                                  >
+                                    <div className="mb-2 flex items-center justify-between">
+                                      <div className="flex">
+                                        {renderStars(review?.rating || 0)}
                                       </div>
+                                      <span className="text-xs text-gray-500">
+                                        {formatReviewDate(review?.createdAt)}
+                                      </span>
+                                    </div>
 
-                                      <div className="mb-2 flex items-center gap-3 text-sm text-gray-700">
-                                        <span>
-                                          {review?.displayName ||
-                                            review?.user?.name ||
-                                            "Anonymous"}
+                                    <div className="mb-2 flex items-center gap-3 text-sm text-gray-700">
+                                      <span class="font-semibold text-gray-800">
+                                        {review?.displayName?.trim() ||
+                                          [
+                                            review?.user?.firstName,
+                                            review?.user?.lastName,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(" ") ||
+                                          review?.user?.name ||
+                                          "Anonymous"}
+                                      </span>
+                                      {review?.user && (
+                                        <span title="Verified">
+                                          <MdVerified
+                                            className="text-base text-blue-500"
+                                            aria-hidden="true"
+                                          />
+                                          <span className="sr-only">Verified</span>
                                         </span>
-                                        <span className="bg-gray-800 px-2 py-0.5 text-xs font-semibold text-white">
-                                          Verified
-                                        </span>
-                                      </div>
+                                      )}
+                                    </div>
 
+                                    {parsedReview.title && (
                                       <p className="font-semibold text-gray-800">
                                         {parsedReview.title}
                                       </p>
-                                      <p className="mt-1 whitespace-pre-line text-gray-700">
-                                        {parsedReview.body || rawComment}
-                                      </p>
-                                      {review?.media?.url ? (
-                                        review?.media?.mediaType === "video" ? (
-                                          <video
-                                            className="mt-3 max-h-64 w-full rounded border border-gray-200"
-                                            controls
-                                            src={`${SERVER_URL}${review.media.url}`}
-                                          />
-                                        ) : (
-                                          <img
-                                            className="mt-3 max-h-64 rounded border border-gray-200"
-                                            src={`${SERVER_URL}${review.media.url}`}
-                                            alt={parsedReview.title}
-                                          />
-                                        )
-                                      ) : null}
-                                    </div>
-                                  );
-                                })
-                              ) : (
-                                <p className="text-sm text-gray-600">
-                                  No customer reviews yet.
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="mt-6 space-y-6">
-                            {sortedQuestions.length > 0 ? (
-                              sortedQuestions.map((question, index) => {
-                                const questionId = getEntityId(question);
-                                return (
-                                  <div
-                                    key={questionId || `question-${index}`}
-                                    className="border-t border-gray-200 pt-4"
-                                  >
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-xs text-gray-500">
-                                        {formatReviewDate(question?.createdAt)}
-                                      </span>
-                                    </div>
-                                    <p className="mt-1 text-sm text-gray-500">
-                                      {question?.displayName ||
-                                        question?.user?.name ||
-                                        "Anonymous"}
+                                    )}
+                                    <p className="mt-1 whitespace-pre-line text-gray-700 ml-4">
+                                      {parsedReview.body || rawComment}
                                     </p>
-                                    <p className="mt-2 whitespace-pre-line text-gray-700">
-                                      {question?.question}
-                                    </p>
-                                    {question?.isAnswered &&
-                                    question?.answer ? (
-                                      <div className="mt-3 rounded bg-gray-50 p-3">
-                                        <p className="text-xs tracking-wide text-black">
-                                          <span className="font-bold">
-                                            &gt;&gt; Naashpati
-                                          </span>{" "}
-                                          replied:
-                                        </p>
-                                        <p className="mt-1 text-sm text-gray-700">
-                                          {question.answer}
-                                        </p>
-                                      </div>
-                                    ) : null}
-
-                                    {isAdmin ? (
-                                      <div className="mt-3 rounded border border-gray-200 bg-white p-3">
-                                        <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                          Admin Reply
-                                        </label>
-                                        <textarea
-                                          rows="3"
-                                          value={
-                                            adminAnswerDrafts[questionId] || ""
-                                          }
-                                          onChange={(e) =>
-                                            handleAdminAnswerDraftChange(
-                                              questionId,
-                                              e.target.value,
-                                            )
-                                          }
-                                          className="mt-2 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                          placeholder="Write an answer for this question"
+                                    {review?.media?.url ? (
+                                      review?.media?.mediaType === "video" ? (
+                                        <video
+                                          className="mt-3 max-h-64 w-full rounded border border-gray-200"
+                                          controls
+                                          src={resolveMediaUrl(review.media.url)}
                                         />
-                                        <div className="mt-3 flex justify-end">
-                                          <div className="flex flex-wrap items-center justify-end gap-2">
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                handleAdminDeleteQuestion(
-                                                  questionId,
-                                                )
-                                              }
-                                              disabled={
-                                                deletingQuestionId ===
-                                                questionId
-                                              }
-                                              className="inline-flex items-center gap-2 rounded border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                                            >
-                                              <FaTrash />
-                                              {deletingQuestionId === questionId
-                                                ? "Deleting question..."
-                                                : "Delete Question"}
-                                            </button>
-
-                                            {question?.isAnswered ? (
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  handleAdminDeleteAnswer(
-                                                    questionId,
-                                                  )
-                                                }
-                                                disabled={
-                                                  deletingAdminAnswerId ===
-                                                  questionId
-                                                }
-                                                className="inline-flex items-center gap-2 rounded border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                                              >
-                                                <FaTrash />
-                                                {deletingAdminAnswerId ===
-                                                questionId
-                                                  ? "Deleting reply..."
-                                                  : "Delete Reply"}
-                                              </button>
-                                            ) : null}
-
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                handleAdminAnswerQuestion(
-                                                  questionId,
-                                                )
-                                              }
-                                              disabled={
-                                                submittingAdminAnswerId ===
-                                                questionId
-                                              }
-                                              className="inline-flex items-center gap-2 rounded bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black disabled:opacity-50"
-                                            >
-                                              <FaReply />
-                                              {submittingAdminAnswerId ===
-                                              questionId
-                                                ? "Saving..."
-                                                : question?.isAnswered
-                                                  ? "Update Answer"
-                                                  : "Save Answer"}
-                                            </button>
-                                          </div>
-                                        </div>
-                                      </div>
+                                      ) : (
+                                        <img
+                                          className="mt-3 max-h-64 rounded border border-gray-200"
+                                          src={resolveMediaUrl(review.media.url)}
+                                          alt={parsedReview.title || "Review media"}
+                                        />
+                                      )
                                     ) : null}
                                   </div>
                                 );
                               })
                             ) : (
                               <p className="text-sm text-gray-600">
-                                No questions yet.
+                                No customer reviews yet.
                               </p>
                             )}
                           </div>
-                        )}
+                        </div>
                       </div>
                     </div>
                   </div>

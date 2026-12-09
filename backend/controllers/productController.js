@@ -1,6 +1,7 @@
 import { validationResult } from "express-validator";
 import fs from "fs";
 import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
 import path from "path";
 import Category from "../models/Category.js";
 import Product from "../models/Product.js";
@@ -494,6 +495,7 @@ export const getProduct = async (req, res) => {
       });
     }
 
+    await product.populate("reviews.user", "firstName lastName");
     const stockMap = await getStockTotalsByProductIds([product._id]);
     const productWithStock = attachComputedStock(product, stockMap);
 
@@ -1166,7 +1168,7 @@ export const deleteProduct = async (req, res) => {
 
 // @desc    Create product review
 // @route   POST /api/products/:id/reviews
-// @access  Private
+// @access  Public
 export const createProductReview = async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -1187,6 +1189,36 @@ export const createProductReview = async (req, res) => {
 
     const { rating, comment, title, displayName, email, media } = req.body;
 
+    if (!req.user && media) {
+      if (!process.env.JWT_SECRET) {
+        throw new Error("JWT_SECRET is required for guest review uploads");
+      }
+      let upload;
+      try {
+        upload = jwt.verify(media.uploadToken, process.env.JWT_SECRET, {
+          audience: "guest-review-media",
+        });
+      } catch (error) {
+        if (error instanceof jwt.JsonWebTokenError) {
+          return res.status(400).json({
+            success: false,
+            error: "Review media upload is invalid or expired",
+          });
+        }
+        throw error;
+      }
+      if (
+        upload.url !== media.url ||
+        upload.public_id !== media.public_id ||
+        upload.mediaType !== media.mediaType
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: "Review media does not match the upload",
+        });
+      }
+    }
+
     const product = await Product.findById(req.params.id);
 
     if (!product) {
@@ -1196,10 +1228,18 @@ export const createProductReview = async (req, res) => {
       });
     }
 
-    // Check if user already reviewed this product
-    const alreadyReviewed = product.reviews.find(
-      (review) => review.user.toString() === req.user._id.toString(),
-    );
+    if (req.user?.role === "admin") {
+      return res.status(403).json({
+        success: false,
+        error: "Admin accounts cannot submit reviews",
+      });
+    }
+
+    const alreadyReviewed =
+      req.user &&
+      product.reviews.some(
+        (review) => review.user?.toString() === req.user._id.toString(),
+      );
 
     if (alreadyReviewed) {
       return res.status(400).json({
@@ -1209,12 +1249,19 @@ export const createProductReview = async (req, res) => {
     }
 
     const review = {
-      user: req.user._id,
+      user: req.user?._id || null,
       rating: Number(rating),
       title: String(title || "").trim(),
       comment,
-      displayName: String(displayName || req.user?.name || "").trim(),
-      email: String(email || req.user?.email || "")
+      displayName: String(
+        req.user
+          ? displayName ||
+              [req.user.firstName, req.user.lastName].filter(Boolean).join(" ") ||
+              req.user.name ||
+              ""
+          : "",
+      ).trim(),
+      email: String(req.user ? email || req.user.email || "" : "")
         .trim()
         .toLowerCase(),
       media:
@@ -1241,173 +1288,6 @@ export const createProductReview = async (req, res) => {
     res.status(500).json({
       success: false,
       error: error.message || "Server error",
-    });
-  }
-};
-
-// @desc    Create product question
-// @route   POST /api/products/:id/questions
-// @access  Private
-export const createProductQuestion = async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({
-      success: false,
-      error: "Validation error",
-      details: errors.array(),
-    });
-  }
-
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid product id",
-      });
-    }
-
-    const { title, question, displayName, email } = req.body;
-
-    const product = await Product.findById(req.params.id);
-
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        error: "Product not found",
-      });
-    }
-
-    product.questions.push({
-      user: req.user._id,
-      title: String(title || "").trim(),
-      question: String(question || "").trim(),
-      displayName: String(displayName || req.user?.name || "").trim(),
-      email: String(email || req.user?.email || "")
-        .trim()
-        .toLowerCase(),
-    });
-
-    await product.save();
-
-    res.status(201).json({
-      success: true,
-      message: "Question added",
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: "Server error",
-    });
-  }
-};
-
-// @desc    Answer product question
-// @route   PATCH /api/products/:id/questions/:questionId/answer
-// @access  Private/Admin
-export const answerProductQuestion = async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({
-      success: false,
-      error: "Validation error",
-      details: errors.array(),
-    });
-  }
-
-  try {
-    if (
-      !mongoose.Types.ObjectId.isValid(req.params.id) ||
-      !mongoose.Types.ObjectId.isValid(req.params.questionId)
-    ) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid id",
-      });
-    }
-
-    const product = await Product.findById(req.params.id);
-
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        error: "Product not found",
-      });
-    }
-
-    const question = product.questions.id(req.params.questionId);
-
-    if (!question) {
-      return res.status(404).json({
-        success: false,
-        error: "Question not found",
-      });
-    }
-
-    question.answer = String(req.body.answer || "").trim();
-    question.isAnswered = true;
-
-    await product.save();
-
-    res.json({
-      success: true,
-      message: "Question answered",
-      data: { question },
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: "Server error",
-    });
-  }
-};
-
-// @desc    Delete product question answer
-// @route   DELETE /api/products/:id/questions/:questionId/answer
-// @access  Private/Admin
-export const deleteProductQuestionAnswer = async (req, res) => {
-  try {
-    if (
-      !mongoose.Types.ObjectId.isValid(req.params.id) ||
-      !mongoose.Types.ObjectId.isValid(req.params.questionId)
-    ) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid id",
-      });
-    }
-
-    const product = await Product.findById(req.params.id);
-
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        error: "Product not found",
-      });
-    }
-
-    const question = product.questions.id(req.params.questionId);
-
-    if (!question) {
-      return res.status(404).json({
-        success: false,
-        error: "Question not found",
-      });
-    }
-
-    question.answer = "";
-    question.isAnswered = false;
-
-    await product.save();
-
-    res.json({
-      success: true,
-      message: "Question answer deleted",
-      data: { question },
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: "Server error",
     });
   }
 };
@@ -1455,55 +1335,6 @@ export const deleteProductReview = async (req, res) => {
       success: true,
       message: "Review deleted",
       data: { reviewId: req.params.reviewId },
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: "Server error",
-    });
-  }
-};
-
-// @desc    Delete product question
-// @route   DELETE /api/products/:id/questions/:questionId
-// @access  Private/Admin
-export const deleteProductQuestion = async (req, res) => {
-  try {
-    if (
-      !mongoose.Types.ObjectId.isValid(req.params.id) ||
-      !mongoose.Types.ObjectId.isValid(req.params.questionId)
-    ) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid id",
-      });
-    }
-
-    const product = await Product.findById(req.params.id);
-
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        error: "Product not found",
-      });
-    }
-
-    const question = product.questions.id(req.params.questionId);
-
-    if (!question) {
-      return res.status(404).json({
-        success: false,
-        error: "Question not found",
-      });
-    }
-
-    question.deleteOne();
-    await product.save();
-
-    res.json({
-      success: true,
-      message: "Question deleted",
-      data: { questionId: req.params.questionId },
     });
   } catch (error) {
     res.status(500).json({

@@ -127,7 +127,7 @@ export const getUser = async (req, res) => {
       }).select("reviews");
       reviews = productsWithReviews.flatMap((product) =>
         product.reviews.filter(
-          (review) => review.user.toString() === req.params.id,
+          (review) => review.user?.toString() === req.params.id,
         ),
       );
     } catch (error) {

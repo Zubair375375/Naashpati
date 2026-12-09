@@ -1,4 +1,5 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import { body } from "express-validator";
 import Category from "../models/Category.js";
 import {
@@ -8,11 +9,7 @@ import {
   updateProduct,
   deleteProduct,
   createProductReview,
-  createProductQuestion,
-  answerProductQuestion,
-  deleteProductQuestionAnswer,
   deleteProductReview,
-  deleteProductQuestion,
   getCategories,
 } from "../controllers/productController.js";
 import {
@@ -30,6 +27,18 @@ import {
 } from "../middleware/cache.js";
 
 const router = express.Router();
+
+const reviewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => Boolean(req.user),
+  message: {
+    success: false,
+    error: "Too many review attempts. Please try again in 15 minutes.",
+  },
+});
 
 const isValidBriefPoints = (value) => {
   if (!Array.isArray(value) || value.length === 0) {
@@ -462,6 +471,7 @@ const reviewValidation = [
     .isInt({ min: 1, max: 5 })
     .withMessage("Rating must be between 1 and 5"),
   body("title")
+    .optional()
     .trim()
     .isLength({ min: 3, max: 100 })
     .withMessage("Review title must be between 3 and 100 characters"),
@@ -500,30 +510,6 @@ const reviewValidation = [
       }
       return true;
     }),
-];
-
-const questionValidation = [
-  body("question")
-    .trim()
-    .isLength({ min: 10, max: 2000 })
-    .withMessage("Question must be between 10 and 2000 characters"),
-  body("displayName")
-    .optional()
-    .trim()
-    .isLength({ max: 100 })
-    .withMessage("Display name cannot be more than 100 characters"),
-  body("email")
-    .optional({ values: "falsy" })
-    .trim()
-    .isEmail()
-    .withMessage("Please provide a valid email address"),
-];
-
-const answerQuestionValidation = [
-  body("answer")
-    .trim()
-    .isLength({ min: 1, max: 3000 })
-    .withMessage("Answer must be between 1 and 3000 characters"),
 ];
 
 // Routes
@@ -594,37 +580,19 @@ router.delete(
   invalidateCacheOnSuccess(["products", "categories", "trendingProducts"]),
   deleteProduct,
 );
-router.post("/:id/reviews", protect, reviewValidation, createProductReview);
+router.post(
+  "/:id/reviews",
+  optionalProtect,
+  reviewLimiter,
+  invalidateCacheOnSuccess(["products"]),
+  reviewValidation,
+  createProductReview,
+);
 router.delete(
   "/:id/reviews/:reviewId",
   protect,
   authorize("admin"),
+  invalidateCacheOnSuccess(["products"]),
   deleteProductReview,
 );
-router.post(
-  "/:id/questions",
-  protect,
-  questionValidation,
-  createProductQuestion,
-);
-router.patch(
-  "/:id/questions/:questionId/answer",
-  protect,
-  authorize("admin"),
-  answerQuestionValidation,
-  answerProductQuestion,
-);
-router.delete(
-  "/:id/questions/:questionId/answer",
-  protect,
-  authorize("admin"),
-  deleteProductQuestionAnswer,
-);
-router.delete(
-  "/:id/questions/:questionId",
-  protect,
-  authorize("admin"),
-  deleteProductQuestion,
-);
-
 export default router;
