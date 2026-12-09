@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import SaleOffer from "../models/SaleOffer.js";
 import Product from "../models/Product.js";
 
+class SaleOfferValidationError extends Error {}
+
 const slugify = (value = "") =>
   String(value)
     .toLowerCase()
@@ -50,19 +52,19 @@ const normalizeShadowOpacity = (value, fallback = 35) => {
 
 const validateExistingProducts = async (productIds) => {
   if (productIds.length === 0) {
-    throw new Error("Please select at least one product for this sale");
+    throw new SaleOfferValidationError("Please select at least one product for this sale");
   }
 
   const invalidId = productIds.find(
     (id) => !mongoose.Types.ObjectId.isValid(id),
   );
   if (invalidId) {
-    throw new Error("One or more selected products are invalid");
+    throw new SaleOfferValidationError("One or more selected products are invalid");
   }
 
   const count = await Product.countDocuments({ _id: { $in: productIds } });
   if (count !== productIds.length) {
-    throw new Error("Sales can only include existing products");
+    throw new SaleOfferValidationError("Sales can only include existing products");
   }
 };
 
@@ -122,70 +124,57 @@ export const getSaleOffer = async (req, res) => {
   }
 };
 
+const parseSaleOffer = async (body) => {
+  const saleName = String(body.saleName || "").trim();
+  const productName = String(body.productName || "").trim();
+  const productDescription = String(body.productDescription || "").trim();
+  const saleNameColor = normalizeHexColor(body.saleNameColor, "#000000");
+  const productNameColor = normalizeHexColor(body.productNameColor, "#393939");
+  const productDescriptionColor = normalizeHexColor(body.productDescriptionColor, "#383838");
+  const banner = String(body.banner || "").trim();
+  const displayOrder = Number(body.displayOrder || 0);
+  const enableShadow = Boolean(body.enableShadow);
+  const shadowColor = normalizeHexColor(body.shadowColor, "#000000");
+  const shadowOpacity = normalizeShadowOpacity(body.shadowOpacity, 35);
+  const products = normalizeProductIds(body.products);
+
+  if (saleName.length < 2 || saleName.length > 100) {
+    throw new SaleOfferValidationError("Sale name must be between 2 and 100 characters");
+  }
+  if (productName.length > 100) {
+    throw new SaleOfferValidationError("Product name cannot be more than 100 characters");
+  }
+  if (productDescription.length > 500) {
+    throw new SaleOfferValidationError("Product description cannot be more than 500 characters");
+  }
+  if (!banner) {
+    throw new SaleOfferValidationError("Sale banner is required");
+  }
+
+  await validateExistingProducts(products);
+
+  return {
+    saleName,
+    saleNameColor,
+    productName,
+    productNameColor,
+    productDescription,
+    productDescriptionColor,
+    banner,
+    products,
+    displayOrder,
+    enableShadow,
+    shadowColor,
+    shadowOpacity,
+  };
+};
+
 export const createSaleOffer = async (req, res) => {
   try {
-    const saleName = String(req.body.saleName || "").trim();
-    const productName = String(req.body.productName || "").trim();
-    const productDescription = String(req.body.productDescription || "").trim();
-    const saleNameColor = normalizeHexColor(req.body.saleNameColor, "#000000");
-    const productNameColor = normalizeHexColor(
-      req.body.productNameColor,
-      "#393939",
-    );
-    const productDescriptionColor = normalizeHexColor(
-      req.body.productDescriptionColor,
-      "#383838",
-    );
-    const banner = String(req.body.banner || "").trim();
-    const displayOrder = Number(req.body.displayOrder || 0);
-    const enableShadow = Boolean(req.body.enableShadow);
-    const shadowColor = normalizeHexColor(req.body.shadowColor, "#000000");
-    const shadowOpacity = normalizeShadowOpacity(req.body.shadowOpacity, 35);
-    const products = normalizeProductIds(req.body.products);
-
-    if (saleName.length < 2 || saleName.length > 100) {
-      return res.status(400).json({
-        success: false,
-        error: "Sale name must be between 2 and 100 characters",
-      });
-    }
-
-    if (productName.length > 100) {
-      return res.status(400).json({
-        success: false,
-        error: "Product name cannot be more than 100 characters",
-      });
-    }
-
-    if (productDescription.length > 500) {
-      return res.status(400).json({
-        success: false,
-        error: "Product description cannot be more than 500 characters",
-      });
-    }
-
-    if (!banner) {
-      return res
-        .status(400)
-        .json({ success: false, error: "Sale banner is required" });
-    }
-
-    await validateExistingProducts(products);
-
+    const fields = await parseSaleOffer(req.body);
     const offer = await SaleOffer.create({
-      saleName,
-      saleNameColor,
-      productName,
-      productNameColor,
-      productDescription,
-      productDescriptionColor,
-      slug: await buildUniqueSlug(saleName),
-      banner,
-      products,
-      displayOrder,
-      enableShadow,
-      shadowColor,
-      shadowOpacity,
+      ...fields,
+      slug: await buildUniqueSlug(fields.saleName),
       isActive:
         req.body.isActive === undefined ? true : Boolean(req.body.isActive),
     });
@@ -201,6 +190,34 @@ export const createSaleOffer = async (req, res) => {
       success: false,
       error: error.message || "Failed to create sale offer",
     });
+  }
+};
+
+export const updateSaleOffer = async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ success: false, error: "Invalid sale offer ID" });
+  }
+
+  try {
+    const offer = await SaleOffer.findById(req.params.id);
+    if (!offer) {
+      return res.status(404).json({ success: false, error: "Sale offer not found" });
+    }
+
+    const fields = await parseSaleOffer(req.body);
+    Object.assign(offer, fields);
+    await offer.save();
+    const populated = await offer.populate(
+      "products",
+      "name image thumbnail price salePrice stock isActive",
+    );
+    res.json({ success: true, data: populated });
+  } catch (error) {
+    if (error instanceof SaleOfferValidationError || error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+    console.error("[Sale offers] Update failed:", error);
+    res.status(500).json({ success: false, error: "Failed to update sale offer" });
   }
 };
 
