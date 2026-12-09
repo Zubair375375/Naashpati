@@ -180,7 +180,7 @@ const ProductCard = ({
                     : "bg-red-50 text-red-700"
                 }`}
               >
-                {!isOutOfStock ? `Stock: ${stockCount}` : "Out of stock"}
+                {!isOutOfStock ? "In-Stock" : "Out of stock"}
               </span>
               {hasDiscount ? (
                 <span className="rounded-full bg-orange-50 px-2 py-1 font-semibold text-orange-700">
@@ -245,7 +245,7 @@ const ProductCard = ({
                   : "bg-red-500/90 text-white"
               }`}
             >
-              {!isOutOfStock ? `Stock: ${stockCount}` : "Out of stock"}
+              {!isOutOfStock ? "In-Stock" : "Out of stock"}
             </span>
           </div>
           <button

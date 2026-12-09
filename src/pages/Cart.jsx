@@ -81,7 +81,7 @@ const Cart = () => {
 
     const item = cartItems.find((item) => item.product._id === productId);
     if (item && newQuantity > item.product.stock) {
-      toast.error(`Only ${item.product.stock} items available in stock`);
+      toast.error("The requested quantity exceeds available stock");
       return;
     }
 

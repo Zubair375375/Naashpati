@@ -713,18 +713,12 @@ const ProductDetail = () => {
             <div className="flex items-center space-x-2">
               <span
                 className={`px-3 py-1 text-sm font-medium ${
-                  product.stock > 10
+                  product.stock > 0
                     ? "bg-green-100 text-green-800"
-                    : product.stock > 0
-                      ? "bg-yellow-100 text-yellow-800"
-                      : "bg-red-100 text-red-800"
+                    : "bg-red-100 text-red-800"
                 }`}
               >
-                {product.stock > 10
-                  ? "In Stock"
-                  : product.stock > 0
-                    ? `Only ${product.stock} left`
-                    : "Out of Stock"}
+                {product.stock > 0 ? "In-Stock" : "Out of Stock"}
               </span>
             </div>
 
