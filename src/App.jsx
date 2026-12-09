@@ -37,6 +37,7 @@ const CustomerProtection = lazyWithRetry(
   () => import("./pages/CustomerProtection"),
   "CustomerProtection",
 );
+const Charity = lazyWithRetry(() => import("./pages/Charity"), "Charity");
 const AdminDashboard = lazyWithRetry(
   () => import("./pages/AdminDashboard"),
   "AdminDashboard",
@@ -109,6 +110,7 @@ function App() {
           <Route path="terms" element={<Terms />} />
           <Route path="privacy" element={<Privacy />} />
           <Route path="customer-protection" element={<CustomerProtection />} />
+          <Route path="charity" element={<Charity />} />
           <Route path="admin" element={<AdminDashboard />} />
           <Route path="admin/orders/:id" element={<OrderDetail />} />
           <Route path="admin/products/:id" element={<EditProduct />} />

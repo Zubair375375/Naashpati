@@ -90,14 +90,6 @@ const Footer = () => {
                   Contact
                 </Link>
               </li>
-              <li>
-                <Link
-                  to="/customer-protection"
-                  className="text-secondary-300 hover:text-white transition-colors"
-                >
-                  FAQ
-                </Link>
-              </li>
             </ul>
           </div>
 

@@ -1178,25 +1178,6 @@ const Home = () => {
       <section className="mt-8 bg-white px-3 pb-8 pt-2 sm:px-4 lg:px-5">
         <div className="mx-auto grid max-w-[1600px] gap-5 md:grid-cols-2">
           <Link
-            to="/products?men-best-sellers"
-            className="group relative block h-[420px] overflow-hidden rounded-none border border-[#e8e8e8] bg-[#f2f2f2] shadow-[0_18px_42px_rgba(17,17,17,0.06)] sm:h-[500px] lg:h-[680px]"
-            aria-label="Explore Men's Bestseller"
-          >
-            <img
-              src={maleCollectionImage}
-              alt="Men's Bestseller"
-              loading="lazy"
-              className="h-full w-[calc(100%+10px)] -translate-x-[5px] object-cover"
-            />
-            {/* <div className="absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-black/15 to-transparent" /> */}
-            <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
-              <span className="inline-flex items-center justify-center rounded-full bg-white/90 px-7 py-3 text-base font-semibold text-[#171717] shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-sm sm:text-lg">
-                Men&apos;s Bestseller
-              </span>
-            </div>
-          </Link>
-
-          <Link
             to="/products?women-best-sellers"
             className="group relative block h-[420px] overflow-hidden rounded-none border border-[#e8e8e8] bg-[#f2f2f2] shadow-[0_18px_42px_rgba(17,17,17,0.06)] sm:h-[500px] lg:h-[680px]"
             aria-label="Explore Women's Bestseller"
@@ -1211,6 +1192,25 @@ const Home = () => {
             <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
               <span className="inline-flex items-center justify-center rounded-full bg-white/90 px-7 py-3 text-base font-semibold text-[#171717] shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-sm sm:text-lg">
                 Women&apos;s Bestseller
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            to="/products?men-best-sellers"
+            className="group relative block h-[420px] overflow-hidden rounded-none border border-[#e8e8e8] bg-[#f2f2f2] shadow-[0_18px_42px_rgba(17,17,17,0.06)] sm:h-[500px] lg:h-[680px]"
+            aria-label="Explore Men's Bestseller"
+          >
+            <img
+              src={maleCollectionImage}
+              alt="Men's Bestseller"
+              loading="lazy"
+              className="h-full w-[calc(100%+10px)] -translate-x-[5px] object-cover"
+            />
+            {/* <div className="absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-black/15 to-transparent" /> */}
+            <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
+              <span className="inline-flex items-center justify-center rounded-full bg-white/90 px-7 py-3 text-base font-semibold text-[#171717] shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-sm sm:text-lg">
+                Men&apos;s Bestseller
               </span>
             </div>
           </Link>
@@ -1259,9 +1259,9 @@ const Home = () => {
             </div>
           </div>
         </div>
-        <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
+        <div className="absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
           <Link
-            to="/products"
+            to="/customer-protection"
             className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 transition hover:text-white"
           >
             Learn about Our Customer Protection
@@ -1295,12 +1295,12 @@ const Home = () => {
                 Supporting meaningful causes and spreading hope to communities
                 that need it most.
               </p>
-              <button
-                type="button"
+              <Link
+                to="/charity"
                 className="mt-8 inline-flex items-center justify-center text-base font-semibold text-[#68a300] transition hover:text-[#000000] sm:text-lg"
               >
-                Learn more <span className="ml-2 text-xl">›</span>
-              </button>
+                Learn more <span className="ml-2 text-xl" aria-hidden="true">›</span>
+              </Link>
             </div>
           </div>
         </div>
