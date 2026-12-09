@@ -1,9 +1,11 @@
-import { FaPlus, FaTrash } from "react-icons/fa";
+import { useRef } from "react";
+import { FaEdit, FaPlus, FaTrash } from "react-icons/fa";
 import { resolveMediaUrl } from "../../../utils/mediaUrl";
 
 const SalesTab = ({
   saleOffers,
   saleOfferForm,
+  editingSaleOffer,
   setSaleOfferForm,
   saleOfferBannerPreview,
   setSaleOfferBannerFile,
@@ -11,9 +13,23 @@ const SalesTab = ({
   products,
   uploadingSaleOfferBanner,
   handleSaleOfferProductToggle,
-  handleCreateSaleOffer,
+  handleSaveSaleOffer,
+  handleEditSaleOffer,
+  resetSaleOfferForm,
   handleDeleteSaleOffer,
 }) => {
+  const formRef = useRef(null);
+  const listedProductIds = new Set(products.map((product) => product._id));
+  const selectedProductsOutsideList = (editingSaleOffer?.products || []).filter(
+    (product) => product && !listedProductIds.has(product._id || product),
+  );
+  const availableProducts = [
+    ...products,
+    ...selectedProductsOutsideList.map((product) =>
+      typeof product === "string" ? { _id: product, name: "Selected product" } : product,
+    ),
+  ];
+
   return (
     <div className="p-6">
       <div className="mb-6 flex items-center justify-between">
@@ -30,9 +46,11 @@ const SalesTab = ({
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[380px,1fr]">
-        <div className="rounded-lg border bg-gray-50 p-5">
-          <h3 className="mb-4 text-xl font-semibold">Add Sale Offer</h3>
-          <form className="space-y-4" onSubmit={handleCreateSaleOffer}>
+        <div ref={formRef} className="rounded-lg border bg-gray-50 p-5">
+          <h3 className="mb-4 text-xl font-semibold">
+            {editingSaleOffer ? "Edit Sale Offer" : "Add Sale Offer"}
+          </h3>
+          <form className="space-y-4" onSubmit={handleSaveSaleOffer}>
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700">
                 Sale Name
@@ -160,6 +178,7 @@ const SalesTab = ({
                 />
               )}
               <input
+                key={editingSaleOffer?._id || "new"}
                 type="file"
                 accept="image/*"
                 onChange={(e) => {
@@ -167,6 +186,7 @@ const SalesTab = ({
                   if (!file) return;
 
                   setSaleOfferBannerFile(file);
+                  e.target.value = "";
                   const reader = new FileReader();
                   reader.onload = (event) =>
                     setSaleOfferBannerPreview(event.target.result);
@@ -270,7 +290,7 @@ const SalesTab = ({
                 </span>
               </div>
               <div className="max-h-72 space-y-2 overflow-y-auto rounded border bg-white p-3">
-                {products.map((product) => (
+                {availableProducts.map((product) => (
                   <label
                     key={product._id}
                     className="flex cursor-pointer items-center gap-3 rounded p-2 hover:bg-gray-50"
@@ -304,7 +324,7 @@ const SalesTab = ({
                   </label>
                 ))}
 
-                {products.length === 0 && (
+                {availableProducts.length === 0 && (
                   <p className="py-6 text-center text-sm text-gray-400">
                     No products available yet.
                   </p>
@@ -312,16 +332,30 @@ const SalesTab = ({
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={uploadingSaleOfferBanner}
-              className="flex items-center space-x-2 rounded bg-[#68a300] px-4 py-2 text-white hover:bg-[#5f9600] disabled:opacity-60"
-            >
-              <FaPlus />
-              <span>
-                {uploadingSaleOfferBanner ? "Uploading..." : "Add Sale Offer"}
-              </span>
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="submit"
+                disabled={uploadingSaleOfferBanner}
+                className="flex items-center space-x-2 rounded bg-[#68a300] px-4 py-2 text-white hover:bg-[#5f9600] disabled:opacity-60"
+              >
+                {editingSaleOffer ? <FaEdit /> : <FaPlus />}
+                <span>
+                  {uploadingSaleOfferBanner
+                    ? "Saving..."
+                    : editingSaleOffer ? "Save Changes" : "Add Sale Offer"}
+                </span>
+              </button>
+              {editingSaleOffer && (
+                <button
+                  type="button"
+                  disabled={uploadingSaleOfferBanner}
+                  onClick={resetSaleOfferForm}
+                  className="rounded border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
         </div>
 
@@ -364,14 +398,29 @@ const SalesTab = ({
                         Shadow: {offer.enableShadow ? "Enabled" : "Disabled"}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSaleOffer(offer._id)}
-                      className="text-red-600 hover:text-red-900"
-                      aria-label={`Delete ${offer.name}`}
-                    >
-                      <FaTrash />
-                    </button>
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        disabled={uploadingSaleOfferBanner}
+                        onClick={() => {
+                          handleEditSaleOffer(offer);
+                          formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                        className="text-green-700 hover:text-green-900 disabled:opacity-60"
+                        aria-label={`Edit ${offer.saleName || offer.name || "sale offer"}`}
+                      >
+                        <FaEdit />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={uploadingSaleOfferBanner}
+                        onClick={() => handleDeleteSaleOffer(offer._id)}
+                        className="text-red-600 hover:text-red-900 disabled:opacity-60"
+                        aria-label={`Delete ${offer.saleName || offer.name || "sale offer"}`}
+                      >
+                        <FaTrash />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap gap-2">

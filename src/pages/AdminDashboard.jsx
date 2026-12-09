@@ -61,6 +61,7 @@ import {
 import {
   fetchAllSaleOffers,
   createSaleOffer,
+  updateSaleOffer,
   deleteSaleOffer,
   selectAllSaleOffers,
 } from "../store/slices/saleOfferSlice";
@@ -216,6 +217,7 @@ const AdminDashboard = () => {
     shadowOpacity: 35,
     productIds: [],
   });
+  const [editingSaleOffer, setEditingSaleOffer] = useState(null);
   const [saleOfferBannerFile, setSaleOfferBannerFile] = useState(null);
   const [saleOfferBannerPreview, setSaleOfferBannerPreview] = useState(null);
   const [uploadingSaleOfferBanner, setUploadingSaleOfferBanner] =
@@ -893,7 +895,45 @@ const AdminDashboard = () => {
     });
   };
 
-  const handleCreateSaleOffer = async (e) => {
+  const resetSaleOfferForm = () => {
+    setEditingSaleOffer(null);
+    setSaleOfferForm({
+      saleName: "",
+      saleNameColor: "#000000",
+      productName: "",
+      productNameColor: "#393939",
+      productDescription: "",
+      productDescriptionColor: "#383838",
+      displayOrder: 0,
+      enableShadow: false,
+      shadowColor: "#000000",
+      shadowOpacity: 35,
+      productIds: [],
+    });
+    setSaleOfferBannerFile(null);
+    setSaleOfferBannerPreview(null);
+  };
+
+  const handleEditSaleOffer = (offer) => {
+    setEditingSaleOffer(offer);
+    setSaleOfferForm({
+      saleName: offer.saleName || "",
+      saleNameColor: offer.saleNameColor || "#000000",
+      productName: offer.productName || "",
+      productNameColor: offer.productNameColor || "#393939",
+      productDescription: offer.productDescription || "",
+      productDescriptionColor: offer.productDescriptionColor || "#383838",
+      displayOrder: offer.displayOrder ?? 0,
+      enableShadow: Boolean(offer.enableShadow),
+      shadowColor: offer.shadowColor || "#000000",
+      shadowOpacity: offer.shadowOpacity ?? 35,
+      productIds: (offer.products || []).map((product) => product._id || product),
+    });
+    setSaleOfferBannerFile(null);
+    setSaleOfferBannerPreview(resolveMediaUrl(offer.banner));
+  };
+
+  const handleSaveSaleOffer = async (e) => {
     e.preventDefault();
 
     if (!saleOfferForm.saleName.trim()) {
@@ -901,7 +941,7 @@ const AdminDashboard = () => {
       return;
     }
 
-    if (!saleOfferBannerFile) {
+    if (!saleOfferBannerFile && !editingSaleOffer?.banner) {
       toast.error("Sale banner is required");
       return;
     }
@@ -913,46 +953,39 @@ const AdminDashboard = () => {
 
     try {
       setUploadingSaleOfferBanner(true);
-      const bannerUrl = await uploadDashboardImage(saleOfferBannerFile);
+      const bannerUrl = saleOfferBannerFile
+        ? await uploadDashboardImage(saleOfferBannerFile)
+        : editingSaleOffer.banner;
+      const offerData = {
+        saleName: saleOfferForm.saleName.trim(),
+        saleNameColor: saleOfferForm.saleNameColor || "#000000",
+        productName: saleOfferForm.productName.trim(),
+        productNameColor: saleOfferForm.productNameColor || "#393939",
+        productDescription: saleOfferForm.productDescription.trim(),
+        productDescriptionColor:
+          saleOfferForm.productDescriptionColor || "#383838",
+        banner: bannerUrl,
+        products: saleOfferForm.productIds,
+        displayOrder: Number(saleOfferForm.displayOrder || 0),
+        enableShadow: Boolean(saleOfferForm.enableShadow),
+        shadowColor: saleOfferForm.shadowColor || "#000000",
+        shadowOpacity: Number(saleOfferForm.shadowOpacity),
+      };
       await dispatch(
-        createSaleOffer({
-          saleName: saleOfferForm.saleName.trim(),
-          saleNameColor: saleOfferForm.saleNameColor || "#000000",
-          productName: saleOfferForm.productName.trim(),
-          productNameColor: saleOfferForm.productNameColor || "#393939",
-          productDescription: saleOfferForm.productDescription.trim(),
-          productDescriptionColor:
-            saleOfferForm.productDescriptionColor || "#383838",
-          banner: bannerUrl,
-          products: saleOfferForm.productIds,
-          displayOrder: Number(saleOfferForm.displayOrder || 0),
-          enableShadow: Boolean(saleOfferForm.enableShadow),
-          shadowColor: saleOfferForm.shadowColor || "#000000",
-          shadowOpacity: Number(saleOfferForm.shadowOpacity || 35),
-        }),
+        editingSaleOffer
+          ? updateSaleOffer({ id: editingSaleOffer._id, offerData })
+          : createSaleOffer(offerData),
       ).unwrap();
 
-      setSaleOfferForm({
-        saleName: "",
-        saleNameColor: "#000000",
-        productName: "",
-        productNameColor: "#393939",
-        productDescription: "",
-        productDescriptionColor: "#383838",
-        displayOrder: 0,
-        enableShadow: false,
-        shadowColor: "#000000",
-        shadowOpacity: 35,
-        productIds: [],
-      });
-      setSaleOfferBannerFile(null);
-      setSaleOfferBannerPreview(null);
-      toast.success("Sale offer created successfully");
+      toast.success(
+        editingSaleOffer ? "Sale offer updated successfully" : "Sale offer created successfully",
+      );
+      resetSaleOfferForm();
     } catch (error) {
       const message =
         typeof error === "string"
           ? error
-          : error?.message || error?.error || "Failed to create sale offer";
+          : error?.message || error?.error || "Failed to save sale offer";
       toast.error(message);
     } finally {
       setUploadingSaleOfferBanner(false);
@@ -1010,6 +1043,9 @@ const AdminDashboard = () => {
 
     try {
       await dispatch(deleteSaleOffer(offerId)).unwrap();
+      if (editingSaleOffer?._id === offerId) {
+        resetSaleOfferForm();
+      }
       toast.success("Sale offer deleted successfully");
     } catch (error) {
       const message =
@@ -1795,6 +1831,7 @@ const AdminDashboard = () => {
             <SalesTab
               saleOffers={saleOffers}
               saleOfferForm={saleOfferForm}
+              editingSaleOffer={editingSaleOffer}
               setSaleOfferForm={setSaleOfferForm}
               saleOfferBannerPreview={saleOfferBannerPreview}
               setSaleOfferBannerFile={setSaleOfferBannerFile}
@@ -1802,7 +1839,9 @@ const AdminDashboard = () => {
               products={products}
               uploadingSaleOfferBanner={uploadingSaleOfferBanner}
               handleSaleOfferProductToggle={handleSaleOfferProductToggle}
-              handleCreateSaleOffer={handleCreateSaleOffer}
+              handleSaveSaleOffer={handleSaveSaleOffer}
+              handleEditSaleOffer={handleEditSaleOffer}
+              resetSaleOfferForm={resetSaleOfferForm}
               handleDeleteSaleOffer={handleDeleteSaleOffer}
             />
           )}

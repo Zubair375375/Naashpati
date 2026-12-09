@@ -4,6 +4,7 @@ import {
   getAllSaleOffers,
   getSaleOffer,
   createSaleOffer,
+  updateSaleOffer,
   deleteSaleOffer,
 } from "../controllers/saleOfferController.js";
 import { protect, authorize } from "../middleware/auth.js";
@@ -22,6 +23,13 @@ router.post(
   authorize("admin"),
   invalidateCacheOnSuccess(["home", "products"]),
   createSaleOffer,
+);
+router.put(
+  "/:id",
+  protect,
+  authorize("admin"),
+  invalidateCacheOnSuccess(["home", "products"]),
+  updateSaleOffer,
 );
 router.delete(
   "/:id",

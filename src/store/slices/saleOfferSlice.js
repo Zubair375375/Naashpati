@@ -82,6 +82,23 @@ export const deleteSaleOffer = createAsyncThunk(
   },
 );
 
+export const updateSaleOffer = createAsyncThunk(
+  "saleOffers/update",
+  async ({ id, offerData }, { getState, rejectWithValue }) => {
+    try {
+      const { auth } = getState();
+      const response = await axios.put(`${API_URL}/sale-offers/${id}`, offerData, {
+        headers: { Authorization: `Bearer ${auth.accessToken}` },
+      });
+      return response.data.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.error || "Failed to update sale offer",
+      );
+    }
+  },
+);
+
 const saleOfferSlice = createSlice({
   name: "saleOffers",
   initialState: {
@@ -131,6 +148,21 @@ const saleOfferSlice = createSlice({
         state.adminItems.unshift(action.payload);
         if (action.payload.isActive) {
           state.items.unshift(action.payload);
+        }
+      })
+      .addCase(updateSaleOffer.fulfilled, (state, action) => {
+        const updated = action.payload;
+        const byDisplayOrder = (a, b) =>
+          (a.displayOrder || 0) - (b.displayOrder || 0) ||
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        state.adminItems = state.adminItems.map((offer) =>
+          offer._id === updated._id ? updated : offer,
+        ).sort(byDisplayOrder);
+        state.items = state.items.map((offer) =>
+          offer._id === updated._id ? updated : offer,
+        ).sort(byDisplayOrder);
+        if (state.current?._id === updated._id) {
+          state.current = updated;
         }
       })
       .addCase(deleteSaleOffer.fulfilled, (state, action) => {
