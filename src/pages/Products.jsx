@@ -345,7 +345,13 @@ const Products = ({ collectionType = "" }) => {
             <img
               src={genericCollectionBanner}
               alt="Collection banner"
-              className="h-[220px] w-full object-cover object-center sm:h-[300px] lg:h-[420px]"
+              className={`w-full object-cover object-center ${
+                ["male-collection", "female-collection"].includes(
+                  collectionBannerRouteKey,
+                )
+                  ? "h-[280px] sm:h-[380px] lg:h-[660px]"
+                  : "h-[220px] sm:h-[300px] lg:h-[420px]"
+              }`}
               loading="lazy"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-black/15 via-black/5 to-black/15" />
