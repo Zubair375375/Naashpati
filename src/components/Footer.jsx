@@ -92,7 +92,7 @@ const Footer = () => {
               </li>
               <li>
                 <Link
-                  to="/faq"
+                  to="/customer-protection"
                   className="text-secondary-300 hover:text-white transition-colors"
                 >
                   FAQ
