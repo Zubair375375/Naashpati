@@ -98,11 +98,16 @@ export const fetchProducts = createAsyncThunk(
 
 export const fetchProduct = createAsyncThunk(
   "products/fetchProduct",
-  async (id, { getState, rejectWithValue }) => {
+  async (identifier, { getState, rejectWithValue }) => {
     try {
+      const { id, skipCache } =
+        typeof identifier === "string" ? { id: identifier } : identifier;
       const token = getState()?.auth?.accessToken;
       const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
-      const response = await api.get(`/products/${id}`, { headers });
+      const response = await api.get(`/products/${id}`, {
+        headers,
+        params: skipCache ? { cache: "false" } : undefined,
+      });
       return response.data.data;
     } catch (error) {
       return rejectWithValue(

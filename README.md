@@ -201,7 +201,7 @@ If you are deploying on Hostinger, use this sequence to avoid the common runtime
 1. Register a new user account or use the admin account
 2. Browse products and add them to cart
 3. Complete checkout with Stripe payment
-4. Leave reviews and ratings for products
+4. Leave reviews and ratings for products. Guests can post anonymously and attach JPEG, PNG, GIF, WebP, MP4, WebM, or MOV files. Guest uploads are limited to 30 MB (10 MB for non-GIF images), with at most 20 reviews and 10 uploads per IP address every 15 minutes.
 5. Admin users can manage products, orders, and users
 
 ## 🧪 Testing
