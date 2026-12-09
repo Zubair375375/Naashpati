@@ -1127,7 +1127,7 @@ const Home = () => {
         <section className="bg-[#ffffff] py-8">
           <style>{BADGE_MARQUEE_STYLE}</style>
           <div className="flex w-full flex-col-reverse items-center gap-6 px-4 lg:flex-row lg:items-center">
-            <div className="w-full rounded-2xl bg-gradient-to-r from-[#2f80ed] to-[#1f63d8] px-6 py-5 text-white lg:max-w-[34rem]">
+            <div className="w-full rounded-2xl bg-gradient-to-r from-[#b0fc53] to-[#8dff03] px-6 py-5 text-gray-600 lg:max-w-[34rem]">
               <h3 className="text-center text-3xl font-extrabold leading-tight lg:text-left">
                 Premium Eyewear brands.
               </h3>
