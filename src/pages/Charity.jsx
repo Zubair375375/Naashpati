@@ -10,30 +10,12 @@ const Charity = () => {
   return (
     <div className="bg-white text-[#171717]">
       <section className="px-4 pb-8 pt-8 sm:px-6 lg:px-8 lg:pt-12">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-[#171717]">
+        <div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem]">
           <img
-            src="/assets/logos/customer-protection.jpg"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-center"
+            src="/assets/logos/Community-Support-in-Action.png"
+            alt="Community support through food aid, health support, and education"
+            className="block h-auto w-full"
           />
-          <div className="absolute inset-0 bg-black/65" />
-          <div className="relative px-6 py-20 text-center text-white sm:px-10 sm:py-28">
-            <img
-              src="/assets/logos/Logo_White.png"
-              alt="Naashpati"
-              className="mx-auto h-12 w-auto sm:h-16"
-            />
-            <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-[#EEFFDE] sm:text-sm">
-              Beauty lies in the good we do
-            </p>
-            <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-black uppercase tracking-tight sm:text-5xl lg:text-6xl">
-              Charity starts with us
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-white/90 sm:text-lg sm:leading-8">
-              Supporting meaningful causes and spreading hope to communities that
-              need it most.
-            </p>
-          </div>
         </div>
       </section>
 
