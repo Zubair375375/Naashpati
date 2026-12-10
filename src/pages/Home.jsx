@@ -401,8 +401,8 @@ const Home = () => {
                   })}
                 </div>
 
-                <div className="absolute inset-0 z-10 flex items-center justify-center p-2 text-[#383838] sm:items-center sm:justify-start sm:p-8 lg:p-12">
-                  <div className="w-full max-w-[360px] text-center sm:max-w-3xl sm:text-left">
+                <div className="absolute inset-0 z-10 flex items-center justify-start p-2 text-[#383838] sm:items-center sm:p-8 lg:p-12">
+                  <div className="w-full max-w-[360px] text-left sm:max-w-3xl">
                     <p
                       className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] sm:mb-2 sm:text-base"
                       style={{ color: saleNameColor }}
@@ -419,14 +419,14 @@ const Home = () => {
                     </h3>
                     {activeSaleOffer?.productDescription && (
                       <p
-                        className="mx-auto mt-1 line-clamp-1 max-w-lg text-[0.75rem] leading-[1.2] sm:mx-0 sm:mt-3 sm:line-clamp-none sm:text-xl sm:leading-normal lg:text-[1.9rem]"
+                        className="mx-0 mt-1 line-clamp-1 max-w-lg text-[0.75rem] leading-[1.2] sm:mt-3 sm:line-clamp-none sm:text-xl sm:leading-normal lg:text-[1.9rem]"
                         style={{ color: productDescriptionColor }}
                       >
                         {activeSaleOffer.productDescription}
                       </p>
                     )}
 
-                    <div className="mx-auto mt-2 flex w-full max-w-[320px] gap-2 sm:mx-0 sm:mt-5 sm:max-w-none sm:flex-wrap sm:items-center sm:gap-3">
+                    <div className="hidden w-full max-w-[320px] gap-2 sm:mt-5 sm:flex sm:max-w-none sm:flex-wrap sm:items-center sm:gap-3">
                       <Link
                         to="/products?gender-category=male-collection"
                         className="inline-flex min-w-0 flex-1 items-center justify-center rounded-full bg-[#111111] px-2 py-2 text-[11px] font-semibold text-white transition hover:bg-[#2a2a2a] sm:w-auto sm:flex-none sm:px-9 sm:py-5 sm:text-lg"
