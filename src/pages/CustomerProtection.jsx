@@ -35,24 +35,21 @@ const CustomerProtection = () => {
   return (
     <div className="min-h-screen bg-white text-[#111111]">
       <section className="relative overflow-hidden bg-[#ece7e2]">
-        <div className="relative h-[420px] w-full overflow-hidden sm:h-[500px] lg:h-[560px]">
+        <div className="relative h-[420px] w-full overflow-hidden sm:h-[500px] lg:h-[660px]">
           <img
-            src="assets/logos/customer-protection.jpg"
+            src="assets/logos/Customer-Protection-Programme-Banner.png"
             alt="Mountain landscape"
             className="h-full w-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-black/10" />
-
-          <div className="absolute inset-x-0 bottom-8 flex justify-center px-4">
-            <h1 className="text-center text-2xl font-black uppercase tracking-[0.06em] text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] sm:text-3xl lg:text-[3.1rem] leading-[0.95]">
-              CUSTOMER PROTECTION PROGRAMS
-            </h1>
-          </div>
         </div>
       </section>
 
       <section className="px-4 pb-10 pt-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl text-center">
+          <h1 className="mb-4 mt-4 text-center text-xl font-black uppercase tracking-[0.06em] sm:text-3xl lg:text-[3.1rem] leading-[0.95]">
+            CUSTOMER PROTECTION PROGRAMS
+          </h1>
           <p className="mx-auto max-w-5xl text-sm leading-relaxed text-[#303030] sm:text-base lg:text-lg">
             We bring you stylish, high-quality products for everyday life,
             making it easy to find what you love and feel good about every
