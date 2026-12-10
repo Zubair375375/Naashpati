@@ -99,7 +99,7 @@ const Home = () => {
   const [latestProducts, setLatestProducts] = useState([]);
   const [shopOurInstagramItems, setShopOurInstagramItems] = useState([]);
   const [newArrivalItems, setNewArrivalItems] = useState([]);
-  const [activeCategoryTab, setActiveCategoryTab] = useState("categories");
+  const [activeCategoryTab, setActiveCategoryTab] = useState("new-arrival");
   const [visibleLatestProductCount, setVisibleLatestProductCount] = useState(
     LATEST_PRODUCTS_BATCH_SIZE,
   );
@@ -467,6 +467,20 @@ const Home = () => {
           <div className="mt-2 flex items-center justify-center gap-8 sm:gap-12">
             <button
               type="button"
+              onClick={() => setActiveCategoryTab("new-arrival")}
+              className={`relative pb-3 text-sm font-black uppercase tracking-[0.08em] transition sm:text-base ${
+                activeCategoryTab === "new-arrival"
+                  ? "text-[#1f1f1f]"
+                  : "text-[#1f1f1f]/70"
+              }`}
+            >
+              New Arrivals
+              {activeCategoryTab === "new-arrival" && (
+                <span className="absolute -bottom-0.5 left-0 h-[3px] w-full bg-[#1f1f1f]" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveCategoryTab("categories")}
               className={`relative pb-3 text-sm font-black uppercase tracking-[0.08em] transition sm:text-base ${
                 activeCategoryTab === "categories"
@@ -476,20 +490,6 @@ const Home = () => {
             >
               Categories
               {activeCategoryTab === "categories" && (
-                <span className="absolute -bottom-0.5 left-0 h-[3px] w-full bg-[#1f1f1f]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveCategoryTab("new-arrival")}
-              className={`relative pb-3 text-sm font-black uppercase tracking-[0.08em] transition sm:text-base ${
-                activeCategoryTab === "new-arrival"
-                  ? "text-[#1f1f1f]"
-                  : "text-[#1f1f1f]/70"
-              }`}
-            >
-              New Arrival
-              {activeCategoryTab === "new-arrival" && (
                 <span className="absolute -bottom-0.5 left-0 h-[3px] w-full bg-[#1f1f1f]" />
               )}
             </button>
