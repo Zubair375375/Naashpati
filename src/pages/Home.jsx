@@ -355,7 +355,7 @@ const Home = () => {
               className="group block"
               aria-label={`Open ${activeSaleOffer?.saleName || activeSaleOffer?.name || "sale offer"}`}
             >
-              <div className="relative h-[610px] w-full overflow-hidden bg-white shadow-[0_2px_14px_rgba(0,0,0,0.04)] sm:h-[430px] md:h-[560px] lg:h-[86vh]">
+              <div className="relative h-[180px] w-full overflow-hidden bg-white shadow-[0_2px_14px_rgba(0,0,0,0.04)] sm:h-[430px] md:h-[560px] lg:h-[86vh]">
                 <div
                   className={`flex h-full w-full ${
                     isSaleSlideAnimating
@@ -401,7 +401,7 @@ const Home = () => {
                   })}
                 </div>
 
-                <div className="absolute inset-0 z-10 flex items-center justify-center p-5 text-[#383838] sm:items-center sm:justify-start sm:p-8 lg:p-12">
+                <div className="absolute inset-0 z-10 flex items-center justify-center p-2 text-[#383838] sm:items-center sm:justify-start sm:p-8 lg:p-12">
                   <div className="w-full max-w-[360px] text-center sm:max-w-3xl sm:text-left">
                     <p
                       className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] sm:mb-2 sm:text-base"
@@ -412,30 +412,30 @@ const Home = () => {
                         "Sale Offer"}
                     </p>
                     <h3
-                      className="text-[1.35rem] font-black uppercase leading-[0.95] tracking-[-0.06em] sm:text-4xl sm:leading-normal lg:text-5xl"
+                      className="text-[1.2rem] font-black uppercase leading-[0.95] tracking-[-0.06em] sm:text-4xl sm:leading-normal lg:text-5xl"
                       style={{ color: productNameColor }}
                     >
                       {activeSaleOffer?.productName || "Featured Product"}
                     </h3>
                     {activeSaleOffer?.productDescription && (
                       <p
-                        className="mx-auto mt-1 max-w-lg text-[0.8rem] leading-[1.3] sm:mx-0 sm:mt-3 sm:text-xl sm:leading-normal lg:text-[1.9rem]"
+                        className="mx-auto mt-1 line-clamp-1 max-w-lg text-[0.75rem] leading-[1.2] sm:mx-0 sm:mt-3 sm:line-clamp-none sm:text-xl sm:leading-normal lg:text-[1.9rem]"
                         style={{ color: productDescriptionColor }}
                       >
                         {activeSaleOffer.productDescription}
                       </p>
                     )}
 
-                    <div className="mx-auto mt-5 grid w-full max-w-[260px] gap-3 sm:mx-0 sm:max-w-none sm:flex sm:flex-wrap sm:items-center">
+                    <div className="mx-auto mt-2 flex w-full max-w-[320px] gap-2 sm:mx-0 sm:mt-5 sm:max-w-none sm:flex-wrap sm:items-center sm:gap-3">
                       <Link
                         to="/products?gender-category=male-collection"
-                        className="inline-flex w-full items-center justify-center rounded-full bg-[#111111] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#2a2a2a] sm:w-auto sm:px-9 sm:py-5 sm:text-lg"
+                        className="inline-flex min-w-0 flex-1 items-center justify-center rounded-full bg-[#111111] px-2 py-2 text-[11px] font-semibold text-white transition hover:bg-[#2a2a2a] sm:w-auto sm:flex-none sm:px-9 sm:py-5 sm:text-lg"
                       >
                         Explore Men&apos;s
                       </Link>
                       <Link
                         to="/products?gender-category=female-collection"
-                        className="inline-flex w-full items-center justify-center rounded-full border border-[#111111]/20 bg-white/80 px-5 py-3 text-sm font-semibold text-[#111111] backdrop-blur-sm transition hover:bg-white sm:w-auto sm:px-9 sm:py-5 sm:text-lg"
+                        className="inline-flex min-w-0 flex-1 items-center justify-center rounded-full border border-[#111111]/20 bg-white/80 px-2 py-2 text-[11px] font-semibold text-[#111111] backdrop-blur-sm transition hover:bg-white sm:w-auto sm:flex-none sm:px-9 sm:py-5 sm:text-lg"
                       >
                         Explore Women&apos;s
                       </Link>
