@@ -192,12 +192,22 @@ const Home = () => {
   };
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("naashpati-new-arrivals");
-      setNewArrivalItems(saved ? JSON.parse(saved) : []);
-    } catch {
-      setNewArrivalItems([]);
-    }
+    let isMounted = true;
+    api
+      .get("/new-arrival-items")
+      .then((response) => {
+        if (isMounted) {
+          setNewArrivalItems(
+            Array.isArray(response.data?.data) ? response.data.data : [],
+          );
+        }
+      })
+      .catch(() => {
+        if (isMounted) setNewArrivalItems([]);
+      });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {

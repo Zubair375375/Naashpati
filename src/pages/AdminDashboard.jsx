@@ -8,6 +8,7 @@
 } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import api, { withAuth } from "../api/axios";
 import {
   selectAuthChecked,
   selectAuthUser,
@@ -230,14 +231,7 @@ const AdminDashboard = () => {
   const [newArrivalImageFile, setNewArrivalImageFile] = useState(null);
   const [uploadingNewArrivalImage, setUploadingNewArrivalImage] =
     useState(false);
-  const [newArrivalItems, setNewArrivalItems] = useState(() => {
-    try {
-      const stored = localStorage.getItem("naashpati-new-arrivals");
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [newArrivalItems, setNewArrivalItems] = useState([]);
   const [heroBadgeImageFiles, setHeroBadgeImageFiles] = useState([]);
   const [heroBadgeImagePreviews, setHeroBadgeImagePreviews] = useState([]);
   const [updatingHeroBadges, setUpdatingHeroBadges] = useState(false);
@@ -656,11 +650,16 @@ const AdminDashboard = () => {
   }, [dispatch, isAuthenticated, user]);
 
   useEffect(() => {
-    localStorage.setItem(
-      "naashpati-new-arrivals",
-      JSON.stringify(newArrivalItems),
-    );
-  }, [newArrivalItems]);
+    if (!(isAuthenticated && user?.role === "admin")) return;
+    api
+      .get("/new-arrival-items")
+      .then((response) =>
+        setNewArrivalItems(
+          Array.isArray(response.data?.data) ? response.data.data : [],
+        ),
+      )
+      .catch(() => {});
+  }, [isAuthenticated, user]);
 
   useEffect(() => {
     if (!(isAuthenticated && user?.role === "admin")) return;
@@ -1008,14 +1007,17 @@ const AdminDashboard = () => {
     try {
       setUploadingNewArrivalImage(true);
       const uploadedImage = await uploadDashboardImage(newArrivalImageFile);
-      const nextItem = {
-        _id: `${Date.now()}`,
-        productId: newArrivalForm.productId,
-        title: newArrivalForm.title.trim() || "New Arrival",
-        image: uploadedImage,
-      };
+      const response = await api.post(
+        "/new-arrival-items",
+        {
+          productId: newArrivalForm.productId,
+          title: newArrivalForm.title.trim() || "New Arrival",
+          image: uploadedImage,
+        },
+        withAuth(getAuthToken()),
+      );
 
-      setNewArrivalItems((prev) => [nextItem, ...prev]);
+      setNewArrivalItems((prev) => [response.data.data, ...prev]);
       setNewArrivalForm({ productId: "", title: "", preview: "" });
       setNewArrivalImageFile(null);
       toast.success("New arrival item saved successfully");
@@ -1030,10 +1032,17 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleDeleteNewArrival = (id) => {
+  const handleDeleteNewArrival = async (id) => {
     if (!window.confirm("Delete this new arrival item?")) return;
-    setNewArrivalItems((prev) => prev.filter((item) => item._id !== id));
-    toast.success("New arrival item removed");
+    try {
+      await api.delete(`/new-arrival-items/${id}`, withAuth(getAuthToken()));
+      setNewArrivalItems((prev) => prev.filter((item) => item._id !== id));
+      toast.success("New arrival item removed");
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.error || "Failed to remove new arrival item",
+      );
+    }
   };
 
   const handleDeleteSaleOffer = async (offerId) => {
