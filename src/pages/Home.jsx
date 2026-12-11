@@ -45,9 +45,6 @@ const BADGE_MARQUEE_STYLE = `
 const LATEST_PRODUCTS_BATCH_SIZE = 4;
 const LENSES_PRODUCTS_BATCH_SIZE = 4;
 
-const MOBILE_CARD_CLASS =
-  "group relative block h-[250px] min-h-[250px] w-full max-w-full overflow-hidden border border-[#e5e5e5] bg-[#f2f2f2]";
-
 const HOME_FAQS = [
   {
     question: "How can I customize my lens package?",
@@ -510,12 +507,12 @@ const Home = () => {
         <div className="mx-auto max-w-[1700px] px-0 mb-2 sm:px-1">
           {activeCategoryTab === "categories" ? (
             <>
-              <div className="grid grid-cols-2 gap-2 px-2 pb-2 pt-1 sm:hidden">
+              <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-3 px-3 pb-2 pt-1 sm:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {filteredHomeCategories.map((category) => (
                   <Link
                     key={category.value}
                     to={`/products?category=${category.value}`}
-                    className={MOBILE_CARD_CLASS}
+                    className="group relative block h-[440px] w-[80vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
                     aria-label={`Open ${category.name}`}
                   >
                     <div className="absolute inset-0">
@@ -535,16 +532,14 @@ const Home = () => {
 
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-                    <div className="relative flex h-full flex-col justify-end p-5 pl-3 sm:p-6 sm:pl-6">
-                      <div className="space-y-1.5 sm:space-y-3">
-                        <h3 className="text-[1.05rem] font-black leading-[0.95] tracking-[-0.06em] text-white sm:text-[1.8rem]">
-                          {category.name}
-                        </h3>
-                      </div>
+                    <div className="relative flex h-full flex-col items-center justify-end p-5 text-center">
+                      <h3 className="text-[1.6rem] font-black leading-[0.95] tracking-[-0.04em] text-white">
+                        {category.name}
+                      </h3>
 
                       <button
                         type="button"
-                        className="mt-3 inline-flex w-fit items-center justify-center rounded-full bg-white px-3 py-2 text-[0.72rem] font-semibold text-[#1f1f1f] shadow-md transition hover:bg-[#f1f1f1] sm:mt-5 sm:px-5 sm:py-3 sm:text-sm"
+                        className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#1f1f1f] shadow-md transition hover:bg-[#f1f1f1]"
                       >
                         Shop Now
                       </button>
@@ -647,7 +642,7 @@ const Home = () => {
             <div className="mx-auto max-w-[1700px] px-0 mb-2 sm:px-1">
               {newArrivalItems.length > 0 ? (
                 <>
-                  <div className="grid grid-cols-2 gap-2 px-2 pb-2 pt-1 sm:hidden">
+                  <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-3 px-3 pb-2 pt-1 sm:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {newArrivalItems.slice(0, 4).map((item) => {
                       const product = latestProducts.find(
                         (entry) => entry._id === item.productId,
@@ -658,7 +653,7 @@ const Home = () => {
                         <Link
                           key={item._id}
                           to={`/products/${targetProduct.slug || targetProduct._id}`}
-                          className={MOBILE_CARD_CLASS}
+                          className="group relative block h-[440px] w-[80vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
                           aria-label={item.title || "New arrival product"}
                         >
                           <div className="absolute inset-0">
@@ -672,18 +667,16 @@ const Home = () => {
 
                           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-                          <div className="relative flex h-full flex-col justify-end p-5 pl-3 sm:p-6 sm:pl-6">
-                            <div className="space-y-1.5 sm:space-y-3">
-                              <h3 className="text-[1rem] font-black leading-[0.95] tracking-[-0.06em] text-white sm:text-[1.7rem]">
-                                {item.title ||
-                                  targetProduct.name ||
-                                  "Featured Product"}
-                              </h3>
-                            </div>
+                          <div className="relative flex h-full flex-col items-center justify-end p-5 text-center">
+                            <h3 className="text-[1.6rem] font-black leading-[0.95] tracking-[-0.04em] text-white">
+                              {item.title ||
+                                targetProduct.name ||
+                                "Featured Product"}
+                            </h3>
 
                             <button
                               type="button"
-                              className="mt-3 inline-flex w-fit items-center justify-center rounded-full bg-white px-3 py-2 text-[0.72rem] font-semibold text-[#1f1f1f] shadow-md transition hover:bg-[#f1f1f1] sm:mt-5 sm:px-5 sm:py-3 sm:text-sm"
+                              className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#1f1f1f] shadow-md transition hover:bg-[#f1f1f1]"
                             >
                               Shop Now
                             </button>
