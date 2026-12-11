@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -512,7 +512,7 @@ const Home = () => {
                   <Link
                     key={category.value}
                     to={`/products?category=${category.value}`}
-                    className="group relative block h-[440px] w-[80vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
+                    className="group relative block h-[300px] w-[64vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
                     aria-label={`Open ${category.name}`}
                   >
                     <div className="absolute inset-0">
@@ -653,7 +653,7 @@ const Home = () => {
                         <Link
                           key={item._id}
                           to={`/products/${targetProduct.slug || targetProduct._id}`}
-                          className="group relative block h-[440px] w-[80vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
+                          className="group relative block h-[300px] w-[64vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
                           aria-label={item.title || "New arrival product"}
                         >
                           <div className="absolute inset-0">
