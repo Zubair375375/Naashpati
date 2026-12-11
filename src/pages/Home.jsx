@@ -1126,19 +1126,23 @@ const Home = () => {
       </section>
 
       {/* Certificates Strip */}
-      {heroCertificateBadges.length > 0 && (
-        <section className="bg-[#ffffff] py-8">
-          <style>{BADGE_MARQUEE_STYLE}</style>
-          <div className="flex w-full flex-col-reverse items-center gap-6 px-4 lg:flex-row lg:items-center">
-            <div className="w-full rounded-2xl bg-black px-6 py-5 text-white lg:max-w-[34rem]">
-              <h3 className="text-center text-3xl font-extrabold leading-tight lg:text-left">
-                Premium Eyewear brands.
-              </h3>
-              <p className="mt-1 text-center text-xl font-medium lg:text-left">
-                Discover the Difference in Every Detail.
-              </p>
-            </div>
+      <section className="bg-[#ffffff] py-8">
+        {heroCertificateBadges.length > 0 && (
+          <>
+            <style>{BADGE_MARQUEE_STYLE}</style>
+          </>
+        )}
+        <div className="flex w-full flex-col-reverse items-center gap-6 px-4 lg:flex-row lg:items-center">
+          <div className="w-full rounded-2xl bg-black px-6 py-5 text-white lg:max-w-[34rem]">
+            <h3 className="text-center text-3xl font-extrabold leading-tight lg:text-left">
+              Premium Eyewear brands.
+            </h3>
+            <p className="mt-1 text-center text-xl font-medium lg:text-left">
+              Discover the Difference in Every Detail.
+            </p>
+          </div>
 
+          {heroCertificateBadges.length > 0 && (
             <div className="relative w-full overflow-hidden pb-2 lg:pl-2">
               <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-14 bg-gradient-to-r from-white via-white/90 to-transparent" />
               <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-14 bg-gradient-to-l from-white via-white/90 to-transparent" />
@@ -1174,9 +1178,9 @@ const Home = () => {
                 );
               })()}
             </div>
-          </div>
-        </section>
-      )}
+          )}
+        </div>
+      </section>
 
       <section className="mt-8 bg-white px-3 pb-8 pt-2 sm:px-4 lg:px-5">
         <div className="mx-auto grid max-w-[1600px] gap-5 md:grid-cols-2">
