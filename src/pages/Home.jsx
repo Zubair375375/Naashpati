@@ -362,7 +362,7 @@ const Home = () => {
               className="group block"
               aria-label={`Open ${activeSaleOffer?.saleName || activeSaleOffer?.name || "sale offer"}`}
             >
-              <div className="relative h-[180px] w-full overflow-hidden bg-white shadow-[0_2px_14px_rgba(0,0,0,0.04)] sm:h-[430px] md:h-[560px] lg:h-[86vh]">
+              <div className="relative h-[280px] w-full overflow-hidden bg-white shadow-[0_2px_14px_rgba(0,0,0,0.04)] sm:h-[430px] md:h-[560px] lg:h-[86vh]">
                 <div
                   className={`flex h-full w-full ${
                     isSaleSlideAnimating
