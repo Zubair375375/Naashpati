@@ -653,7 +653,7 @@ const Home = () => {
                         <Link
                           key={item._id}
                           to={`/products/${targetProduct.slug || targetProduct._id}`}
-                          className="group relative block h-[300px] w-[64vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
+                          className="group relative block h-[380px] w-[64vw] shrink-0 snap-start overflow-hidden bg-[#f2f2f2]"
                           aria-label={item.title || "New arrival product"}
                         >
                           <div className="absolute inset-0">
