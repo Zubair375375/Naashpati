@@ -110,6 +110,22 @@ api.interceptors.response.use(
       error.response.data.message = TOO_MANY_REQUESTS_MESSAGE;
     }
 
+    const requestUrl = error?.config?.url || "";
+    const sentToken = Boolean(error?.config?.headers?.Authorization);
+    const isAuthRoute = requestUrl.includes("/auth/");
+
+    if (
+      error?.response?.status === 401 &&
+      sentToken &&
+      !isAuthRoute &&
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/login")
+    ) {
+      window.localStorage.removeItem("accessToken");
+      const from = `${window.location.pathname}${window.location.search}`;
+      window.location.assign(`/login?expired=1&from=${encodeURIComponent(from)}`);
+    }
+
     return Promise.reject(error);
   },
 );
