@@ -38,6 +38,20 @@ import {
 } from "react-icons/fa";
 import { MdVerified } from "react-icons/md";
 
+const SHAKE_ANIMATION_STYLES = `
+  @keyframes shake {
+    0% { transform: skewY(0deg); }
+    25% { transform: skewY(3deg); }
+    50% { transform: skewY(0deg); }
+    75% { transform: skewY(-3deg); }
+    100% { transform: skewY(0deg); }
+  }
+
+  .shake-animate {
+    animation: shake 0.4s ease-in-out !important;
+  }
+`;
+
 let lastTrackedProductViewId = "";
 
 const ProductDetail = () => {
@@ -62,6 +76,7 @@ const ProductDetail = () => {
     reviews: true,
     quality: false,
   });
+  const [shakeButton, setShakeButton] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewImageName, setReviewImageName] = useState("");
@@ -363,6 +378,18 @@ const ProductDetail = () => {
   };
 
   useEffect(() => {
+    setShakeButton(true);
+    setTimeout(() => setShakeButton(false), 500);
+    
+    const interval = setInterval(() => {
+      setShakeButton(true);
+      setTimeout(() => setShakeButton(false), 500);
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
     if (id) {
       dispatch(fetchProduct(id));
       trackProductView(id);
@@ -598,6 +625,7 @@ const ProductDetail = () => {
 
   return (
     <div className="container mx-auto px-4 pt-14 pb-8">
+      <style>{SHAKE_ANIMATION_STYLES}</style>
       <div className="mx-auto w-full lg:w-[70%]">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Product Images */}
@@ -753,7 +781,7 @@ const ProductDetail = () => {
               <button
                 onClick={handleAddToCart}
                 disabled={product.stock === 0 || isAdmin}
-                className="flex-1 bg-[#000000] text-white px-6 py-3 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+                className={`flex-1 bg-[#000000] text-white px-6 py-3 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 ${shakeButton ? 'shake-animate' : ''}`}
               >
                 <FaShoppingCart />
                 <span>Add to Cart</span>
