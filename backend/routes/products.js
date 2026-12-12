@@ -9,6 +9,7 @@ import {
   updateProduct,
   deleteProduct,
   createProductReview,
+  updateProductReview,
   deleteProductReview,
   getCategories,
 } from "../controllers/productController.js";
@@ -588,10 +589,16 @@ router.post(
   reviewValidation,
   createProductReview,
 );
+router.put(
+  "/:id/reviews/:reviewId",
+  optionalProtect,
+  invalidateCacheOnSuccess(["products"]),
+  reviewValidation,
+  updateProductReview,
+);
 router.delete(
   "/:id/reviews/:reviewId",
-  protect,
-  authorize("admin"),
+  optionalProtect,
   invalidateCacheOnSuccess(["products"]),
   deleteProductReview,
 );

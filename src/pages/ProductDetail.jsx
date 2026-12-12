@@ -35,6 +35,8 @@ import {
   FaChevronDown,
   FaChevronUp,
   FaUpload,
+  FaEdit,
+  FaTrash,
 } from "react-icons/fa";
 import { MdVerified } from "react-icons/md";
 
@@ -78,6 +80,7 @@ const ProductDetail = () => {
   });
   const [shakeButton, setShakeButton] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [editingReviewId, setEditingReviewId] = useState(null);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewImageName, setReviewImageName] = useState("");
   const [reviewMediaFile, setReviewMediaFile] = useState(null);
@@ -85,8 +88,32 @@ const ProductDetail = () => {
     rating: 0,
     content: "",
   });
+  const [guestReviewIds, setGuestReviewIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem("guestReviewIds");
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   const API_URL = import.meta.env.VITE_API_URL || "/api";
   const SERVER_URL = API_URL.replace(/\/api\/?$/, "");
+
+  const saveGuestReviewId = (productId, reviewId) => {
+    setGuestReviewIds((prev) => ({
+      ...prev,
+      [reviewId]: { productId, timestamp: Date.now() },
+    }));
+    const updated = {
+      ...guestReviewIds,
+      [reviewId]: { productId, timestamp: Date.now() },
+    };
+    localStorage.setItem("guestReviewIds", JSON.stringify(updated));
+  };
+
+  const isGuestReviewOwner = (reviewId) => {
+    return reviewId in guestReviewIds;
+  };
 
   const getWishlistItems = () => {
     try {
@@ -346,6 +373,7 @@ const ProductDetail = () => {
           body: JSON.stringify({
             rating: reviewForm.rating,
             comment: reviewForm.content.trim(),
+            title: reviewForm.title?.trim() || "",
             media: uploadedMedia,
           }),
         },
@@ -357,6 +385,10 @@ const ProductDetail = () => {
         throw new Error(
           result?.details?.[0]?.msg || result?.error || "Failed to submit review.",
         );
+      }
+
+      if (!isAuthenticated && result.data?.reviewId) {
+        saveGuestReviewId(product._id, result.data.reviewId);
       }
 
       toast.success("Review submitted successfully.");
@@ -375,6 +407,119 @@ const ProductDetail = () => {
       ...prev,
       [section]: !prev[section],
     }));
+  };
+
+  const handleEditReview = (review) => {
+    setEditingReviewId(review._id);
+    setReviewForm({
+      rating: review.rating,
+      content: review.comment,
+      title: review.title || "",
+    });
+    if (review.media?.url) {
+      setReviewImageName(
+        review.media.url.split("/").pop() || "Media attached"
+      );
+    }
+    setExpandedSections((prev) => ({ ...prev, reviews: true }));
+    setShowReviewForm(true);
+  };
+
+  const handleUpdateReview = async (e) => {
+    e.preventDefault();
+
+    if (!authChecked || (accessToken && !isAuthenticated)) {
+      toast.error("Your session could not be verified. Please sign in again.");
+      return;
+    }
+
+    if (!reviewForm.rating) {
+      toast.error("Please select a rating.");
+      return;
+    }
+
+    if (!reviewForm.content.trim()) {
+      toast.error("Please add your review content.");
+      return;
+    }
+
+    if (!product?._id || !editingReviewId) {
+      toast.error("Error: Unable to update review.");
+      return;
+    }
+
+    setSubmittingReview(true);
+
+    try {
+      let uploadedMedia;
+      if (reviewMediaFile) {
+        uploadedMedia = await uploadReviewMedia(reviewMediaFile, accessToken);
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || "/api"}/products/${product._id}/reviews/${editingReviewId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            rating: reviewForm.rating,
+            comment: reviewForm.content.trim(),
+            title: reviewForm.title?.trim() || "",
+            media: uploadedMedia,
+          }),
+        },
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result?.details?.[0]?.msg || result?.error || "Failed to update review."
+        );
+      }
+
+      toast.success("Review updated successfully.");
+      resetReviewForm();
+      setShowReviewForm(false);
+      setEditingReviewId(null);
+      dispatch(fetchProduct({ id, skipCache: true }));
+    } catch (submitError) {
+      toast.error(submitError.message || "Failed to update review.");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleDeleteReview = async (reviewId) => {
+    if (!confirm("Are you sure you want to delete this review?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || "/api"}/products/${product._id}/reviews/${reviewId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result?.error || "Failed to delete review.");
+      }
+
+      toast.success("Review deleted successfully.");
+      dispatch(fetchProduct({ id, skipCache: true }));
+    } catch (error) {
+      toast.error(error.message || "Failed to delete review.");
+    }
   };
 
   useEffect(() => {
@@ -991,10 +1136,10 @@ const ProductDetail = () => {
                         {showReviewForm && (
                           <form
                             className="mt-8 border-t border-gray-200 pt-6"
-                            onSubmit={handleSubmitReview}
+                            onSubmit={editingReviewId ? handleUpdateReview : handleSubmitReview}
                           >
                             <h5 className="text-center text-3xl font-semibold text-gray-800">
-                              Write a review
+                              {editingReviewId ? "Edit your review" : "Write a review"}
                             </h5>
 
                             <div className="mt-6">
@@ -1019,6 +1164,29 @@ const ProductDetail = () => {
                                   </button>
                                 ))}
                               </div>
+                            </div>
+
+                            <div className="mt-6">
+                              <label
+                                htmlFor="reviewTitle"
+                                className="block text-center text-xs font-medium uppercase tracking-wide text-gray-600"
+                              >
+                                Review Title (Optional)
+                              </label>
+                              <input
+                                id="reviewTitle"
+                                type="text"
+                                value={reviewForm.title || ""}
+                                onChange={(e) =>
+                                  handleReviewFieldChange(
+                                    "title",
+                                    e.target.value,
+                                  )
+                                }
+                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
+                                placeholder="Summary of your review..."
+                                maxLength="100"
+                              />
                             </div>
 
                             <div className="mt-6">
@@ -1088,6 +1256,7 @@ const ProductDetail = () => {
                                 onClick={() => {
                                   resetReviewForm();
                                   setShowReviewForm(false);
+                                  setEditingReviewId(null);
                                 }}
                                 className="border border-gray-800 px-6 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50"
                               >
@@ -1099,8 +1268,8 @@ const ProductDetail = () => {
                                 className="bg-gray-900 px-6 py-3 text-sm font-semibold text-white hover:bg-black disabled:opacity-50"
                               >
                                 {submittingReview
-                                  ? "Submitting..."
-                                  : "Submit Review"}
+                                  ? editingReviewId ? "Updating..." : "Submitting..."
+                                  : editingReviewId ? "Update Review" : "Submit Review"}
                               </button>
                             </div>
                           </form>
@@ -1137,9 +1306,40 @@ const ProductDetail = () => {
                                       <div className="flex">
                                         {renderStars(review?.rating || 0)}
                                       </div>
-                                      <span className="text-xs text-gray-500">
-                                        {formatReviewDate(review?.createdAt)}
-                                      </span>
+                                      <div className="flex items-center gap-3">
+                                        <span className="text-xs text-gray-500">
+                                          {formatReviewDate(review?.createdAt)}
+                                        </span>
+                                        {(isAuthenticated &&
+                                          user &&
+                                          (review?.user?._id === user._id ||
+                                            isAdmin)) ||
+                                        (!isAuthenticated &&
+                                          isGuestReviewOwner(review._id)) ? (
+                                          <div className="flex gap-2">
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleEditReview(review)
+                                              }
+                                              className="text-gray-500 hover:text-gray-700 transition-colors"
+                                              title="Edit review"
+                                            >
+                                              <FaEdit className="text-sm" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleDeleteReview(review._id)
+                                              }
+                                              className="text-gray-500 hover:text-red-600 transition-colors"
+                                              title="Delete review"
+                                            >
+                                              <FaTrash className="text-sm" />
+                                            </button>
+                                          </div>
+                                        ) : null}
+                                      </div>
                                     </div>
 
                                     <div className="mb-2 flex items-center gap-3 text-sm text-gray-700">

@@ -1246,8 +1246,14 @@ export const createProductReview = async (req, res) => {
       });
     }
 
+    const ipAddress =
+      req.headers["x-forwarded-for"]?.split(",")[0].trim() ||
+      req.socket?.remoteAddress ||
+      "";
+
     const review = {
       user: req.user?._id || null,
+      ipAddress,
       rating: Number(rating),
       title: String(title || "").trim(),
       comment,
@@ -1277,9 +1283,14 @@ export const createProductReview = async (req, res) => {
 
     await product.save();
 
+    const addedReview = product.reviews[product.reviews.length - 1];
+
     res.status(201).json({
       success: true,
       message: "Review added",
+      data: {
+        reviewId: addedReview._id,
+      },
     });
   } catch (error) {
     console.error("Error creating review:", error);
@@ -1290,9 +1301,97 @@ export const createProductReview = async (req, res) => {
   }
 };
 
+// @desc    Update product review
+// @route   PUT /api/products/:id/reviews/:reviewId
+// @access  Private
+export const updateProductReview = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      success: false,
+      error: "Validation error",
+      details: errors.array(),
+    });
+  }
+
+  try {
+    if (
+      !mongoose.Types.ObjectId.isValid(req.params.id) ||
+      !mongoose.Types.ObjectId.isValid(req.params.reviewId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid id",
+      });
+    }
+
+    const { rating, comment, title, media } = req.body;
+
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        error: "Product not found",
+      });
+    }
+
+    const review = product.reviews.id(req.params.reviewId);
+
+    if (!review) {
+      return res.status(404).json({
+        success: false,
+        error: "Review not found",
+      });
+    }
+
+    const ipAddress =
+      req.headers["x-forwarded-for"]?.split(",")[0].trim() ||
+      req.socket?.remoteAddress ||
+      "";
+
+    const isOwner =
+      (req.user && review.user?.toString() === req.user._id.toString()) ||
+      (!req.user && review.ipAddress === ipAddress && !review.user);
+
+    if (!isOwner) {
+      return res.status(403).json({
+        success: false,
+        error: "Not authorized to update this review",
+      });
+    }
+
+    review.rating = Number(rating);
+    review.title = String(title || "").trim();
+    review.comment = comment;
+
+    if (media && typeof media === "object") {
+      review.media = {
+        url: String(media.url || ""),
+        public_id: String(media.public_id || ""),
+        mediaType: String(media.mediaType || ""),
+      };
+    }
+
+    product.calculateAverageRating();
+    await product.save();
+
+    res.json({
+      success: true,
+      message: "Review updated",
+    });
+  } catch (error) {
+    console.error("Error updating review:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message || "Server error",
+    });
+  }
+};
+
 // @desc    Delete product review
 // @route   DELETE /api/products/:id/reviews/:reviewId
-// @access  Private/Admin
+// @access  Private
 export const deleteProductReview = async (req, res) => {
   try {
     if (
@@ -1320,6 +1419,24 @@ export const deleteProductReview = async (req, res) => {
       return res.status(404).json({
         success: false,
         error: "Review not found",
+      });
+    }
+
+    const ipAddress =
+      req.headers["x-forwarded-for"]?.split(",")[0].trim() ||
+      req.socket?.remoteAddress ||
+      "";
+
+    const isOwner =
+      (req.user && review.user?.toString() === req.user._id.toString()) ||
+      (!req.user && review.ipAddress === ipAddress && !review.user);
+    
+    const isAdmin = req.user && req.user.role === "admin";
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: "Not authorized to delete this review",
       });
     }
 
