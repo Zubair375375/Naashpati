@@ -373,7 +373,6 @@ const ProductDetail = () => {
           body: JSON.stringify({
             rating: reviewForm.rating,
             comment: reviewForm.content.trim(),
-            title: reviewForm.title?.trim() || "",
             media: uploadedMedia,
           }),
         },
@@ -414,7 +413,6 @@ const ProductDetail = () => {
     setReviewForm({
       rating: review.rating,
       content: review.comment,
-      title: review.title || "",
     });
     if (review.media?.url) {
       setReviewImageName(
@@ -467,7 +465,6 @@ const ProductDetail = () => {
           body: JSON.stringify({
             rating: reviewForm.rating,
             comment: reviewForm.content.trim(),
-            title: reviewForm.title?.trim() || "",
             media: uploadedMedia,
           }),
         },
@@ -1168,29 +1165,6 @@ const ProductDetail = () => {
 
                             <div className="mt-6">
                               <label
-                                htmlFor="reviewTitle"
-                                className="block text-center text-xs font-medium uppercase tracking-wide text-gray-600"
-                              >
-                                Review Title (Optional)
-                              </label>
-                              <input
-                                id="reviewTitle"
-                                type="text"
-                                value={reviewForm.title || ""}
-                                onChange={(e) =>
-                                  handleReviewFieldChange(
-                                    "title",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-3 block w-full border border-gray-300 px-3 py-2 text-sm text-gray-700"
-                                placeholder="Summary of your review..."
-                                maxLength="100"
-                              />
-                            </div>
-
-                            <div className="mt-6">
-                              <label
                                 htmlFor="reviewContent"
                                 className="block text-center text-xs font-medium uppercase tracking-wide text-gray-600"
                               >
@@ -1365,11 +1339,6 @@ const ProductDetail = () => {
                                       )}
                                     </div>
 
-                                    {parsedReview.title && (
-                                      <p className="font-semibold text-gray-800">
-                                        {parsedReview.title}
-                                      </p>
-                                    )}
                                     <p className="mt-1 whitespace-pre-line text-gray-700 ml-4">
                                       {parsedReview.body || rawComment}
                                     </p>

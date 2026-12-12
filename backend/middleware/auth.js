@@ -63,10 +63,7 @@ export const optionalProtect = async (req, res, next) => {
       req.user = user;
     }
   } catch (error) {
-    return res.status(401).json({
-      success: false,
-      error: "Not authorized, token failed",
-    });
+    // Silently continue if token is invalid - don't return error
   }
 
   next();
