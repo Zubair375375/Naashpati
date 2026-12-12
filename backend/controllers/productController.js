@@ -363,9 +363,7 @@ export const getProducts = async (req, res) => {
       } else if (normalizedCollection === "both") {
         query.$or = [{ productCollection: "both" }, { collection: "both" }];
       }
-    }
-
-    if (isBestsellerCollectionRoute && bestsellerCollection) {
+    } else if (isBestsellerCollectionRoute && bestsellerCollection) {
       const normalizedBestSellerCollection =
         bestsellerCollection === "male" ? "male" : "female";
       if (normalizedBestSellerCollection === "male") {
