@@ -27,29 +27,33 @@ export const trackProductView = async (productId) => {
  * Call this when user clicks "Add to Cart"
  */
 export const trackAddToCart = async (productId) => {
-  try {
-    if (!productId) {
-      console.warn("[Tracking] No product ID provided for add to cart");
-      return;
-    }
+  if (!productId) {
+    console.warn("[Tracking] No product ID provided");
+    return;
+  }
 
-    // Send event to Meta Pixel
-    if (typeof window.fbq === "function") {
-      console.log("[Meta Pixel] Sending AddToCart");
+  // Send Meta Pixel event independently of backend tracking
+  try {
+    if (typeof window !== "undefined" && typeof window.fbq === "function") {
       window.fbq("track", "AddToCart", {
         content_ids: [String(productId)],
         content_type: "product",
       });
+
+      console.log("[Meta Pixel] AddToCart event submitted:", productId);
     } else {
-      console.error("[Meta Pixel] fbq is not available");
+      console.error("[Meta Pixel] fbq is unavailable");
     }
+  } catch (error) {
+    console.error("[Meta Pixel] AddToCart error:", error);
+  }
 
-    // Record event in your own backend
+  // Record the cart addition in your own backend
+  try {
     await api.post(`/products/${productId}/add-to-cart`);
-
     console.log("[Tracking] Add to cart recorded:", productId);
   } catch (error) {
-    console.warn("[Tracking] Error recording add to cart:", error.message);
+    console.warn("[Tracking] Backend tracking error:", error.message);
   }
 };
 
