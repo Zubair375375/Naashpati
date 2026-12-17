@@ -8,6 +8,7 @@ import { canManageWishlist } from "../utils/wishlistAuth";
 import { trackSelectItem } from "../utils/ecommerceTracking";
 import { MdStar, MdFavoriteBorder, MdVisibility } from "react-icons/md";
 import { FiShoppingCart } from "react-icons/fi";
+import { trackAddToCart } from "../utils/trendingMetricsTracker";
 
 const ProductCard = ({
   product,
@@ -87,6 +88,7 @@ const ProductCard = ({
     }
 
     dispatch(addToCart({ product, quantity: 1 }));
+    trackAddToCart(product._id);
     toast.success("Added to cart!");
   };
 
