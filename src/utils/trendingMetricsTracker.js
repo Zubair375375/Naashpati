@@ -32,7 +32,15 @@ export const trackAddToCart = async (productId) => {
       console.warn("[Tracking] No product ID provided for add to cart");
       return;
     }
+
+    // Send event to Meta Pixel
+    if (typeof window.fbq === "function") {
+      window.fbq("track", "AddToCart");
+    }
+
+    // Record event in your own backend
     await api.post(`/products/${productId}/add-to-cart`);
+
     console.log("[Tracking] Add to cart recorded:", productId);
   } catch (error) {
     console.warn("[Tracking] Error recording add to cart:", error.message);
