@@ -35,7 +35,7 @@ export const trackAddToCart = async (productId) => {
   // Send Meta Pixel event independently of backend tracking
   try {
     if (typeof window !== "undefined" && typeof window.fbq === "function") {
-      window.fbq("track", "AddToCart", {
+      window.fbq("trackSingle", "1494910959443857", "AddToCart", {
         content_ids: [String(productId)],
         content_type: "product",
       });
