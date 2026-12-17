@@ -35,7 +35,10 @@ export const trackAddToCart = async (productId) => {
 
     // Send event to Meta Pixel
     if (typeof window.fbq === "function") {
+      console.log("[Meta Pixel] Sending AddToCart");
       window.fbq("track", "AddToCart");
+    } else {
+      console.error("[Meta Pixel] fbq is not available");
     }
 
     // Record event in your own backend
