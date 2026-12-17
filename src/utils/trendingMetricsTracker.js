@@ -32,23 +32,25 @@ export const trackAddToCart = async (productId) => {
     return;
   }
 
-  // Send Meta Pixel event independently of backend tracking
+  // Send the standard Meta AddToCart event
   try {
     if (typeof window !== "undefined" && typeof window.fbq === "function") {
-      window.fbq("trackSingle", "1494910959443857", "AddToCart", {
+      window.fbq("track", "AddToCart", {
         content_ids: [String(productId)],
         content_type: "product",
+        value: 0,
+        currency: "PKR",
       });
 
-      console.log("[Meta Pixel] AddToCart event submitted:", productId);
+      console.log("[Meta Pixel] AddToCart sent:", productId);
     } else {
-      console.error("[Meta Pixel] fbq is unavailable");
+      console.error("[Meta Pixel] Pixel is not initialized");
     }
   } catch (error) {
-    console.error("[Meta Pixel] AddToCart error:", error);
+    console.error("[Meta Pixel] Error:", error);
   }
 
-  // Record the cart addition in your own backend
+  // Keep your existing backend tracking
   try {
     await api.post(`/products/${productId}/add-to-cart`);
     console.log("[Tracking] Add to cart recorded:", productId);
