@@ -10,8 +10,25 @@ const sendEmail = async (options) => {
       process.env.FROM_EMAIL;
 
     if (!hasSmtpConfig) {
-      console.warn("Email skipped: SMTP environment variables are missing.");
-      return { messageId: "dev-skip-email" };
+      console.error(
+        "Email configuration missing. Please configure SMTP_HOST, SMTP_PORT, SMTP_EMAIL, SMTP_PASSWORD, and FROM_EMAIL in .env file."
+      );
+      throw new Error(
+        "Email service is not configured. Please contact the administrator."
+      );
+    }
+
+    // Check if credentials are placeholder values
+    if (
+      process.env.SMTP_EMAIL === "your_email@gmail.com" ||
+      process.env.SMTP_PASSWORD === "your_app_password"
+    ) {
+      console.error(
+        "SMTP credentials are still placeholder values. Please configure real Gmail credentials in the .env file."
+      );
+      throw new Error(
+        "Email service is not properly configured. Please contact the administrator."
+      );
     }
 
     // Create transporter
@@ -40,7 +57,7 @@ const sendEmail = async (options) => {
     console.log("Email sent: " + info.messageId);
     return info;
   } catch (error) {
-    console.error("Failed to send email:", error);
+    console.error("Failed to send email:", error.message);
     if (error.response) {
       console.error("SMTP response:", error.response);
     }
