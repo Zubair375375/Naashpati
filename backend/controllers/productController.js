@@ -770,7 +770,9 @@ export const updateProduct = async (req, res) => {
       ...incomingBody,
     };
 
-    if (product.sku) {
+    if (hasOwn(incomingBody, "name") || hasOwn(incomingBody, "slug")) {
+      payload.sku = await generateUniqueSku(incomingBody.name || product.name || "SKU", product._id);
+    } else if (product.sku) {
       payload.sku = product.sku;
     } else {
       payload.sku = await generateUniqueSku(product.name || "SKU", product._id);
